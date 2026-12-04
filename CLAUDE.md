@@ -94,9 +94,11 @@ npm run dev:netlify   # netlify dev → http://localhost:8888, Vite on 5173
 
 ## Git & deploy
 - Default working branch: `dev`. `main` = production.
-- Netlify builds **`main` only** (`allowed_branches: ["main"]`, verified 2026-11-16).
-  `dev` has **no branch deploy**; `dev--company-fooding.netlify.app` does not exist.
-  Kept off on purpose (Ioustinos, 24 Nov 2026): QA tests locally, then prod read-only.
+- Netlify builds `main` (production) and `dev` (branch deploy,
+  https://dev--company-fooding.netlify.app); `allowed_branches` is main+dev since 2026-12-04
+  (CF-113 · Dev site on Netlify). Ioustinos, 4 Dec 2026: the dev site shares the production
+  database for now; a separate dev database (Supabase branch) comes later. Every save on the
+  dev site is a production write.
 - `caterplan` branch = Caterplan **production**, deployed by its own Netlify site (below).
   Worked in the git worktree `../company-fooding-caterplan`, never by switching branches
   in this checkout. Long-lived branch (it has its own lane).
