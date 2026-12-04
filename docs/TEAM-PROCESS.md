@@ -27,7 +27,8 @@ TM's «Chat routes» table in `HANDOFF.md` holds the live choice per chat, and e
 `paradev sessions send` ([TEAM-CHATS](TEAM-CHATS.md)).
 
 **Dev Caterplan is a defined lane that starts on demand:** the TM starts its chat with the first
-Caterplan ticket. **It works in its own git worktree** (`../company-fooding-caterplan`, branch `caterplan`).
+Caterplan ticket, in the `company-fooding` checkout, never in the worktree (the `caterplan` branch has no
+`.claude` folder, so a chat opened there would have no push hook). **It works in its own git worktree** (`../company-fooding-caterplan`, branch `caterplan`).
 It never switches branches in the shared `company-fooding` checkout, which stays on `dev` for everyone
 else. It has no staging branch: its work stays local (commits in the worktree) until the release yes.
 
@@ -276,8 +277,8 @@ function two lanes call.
     «(Recommended)»; each description one line saying what that choice does, not the context. Never
     `preview` (Paradev drops it).
   The button comes first; typing an answer also counts (his words: «both are great»). Never make a
-  typed phrase like «ship WEC-953» the only way to answer. A release or prod yes ends its paragraph
-  with a question like «Push WEC-953 (a8f6ce4) to main?», options «Yes, push» and «Not yet». His
+  typed phrase like «ship CF-118» the only way to answer. A release or prod yes ends its paragraph
+  with a question like «Push CF-118 (a8f6ce4) to main?», options «Yes, push» and «Not yet». His
   click counts as his exact words; the TM relays it and writes the approval file as before. Keep file
   lists, SHAs and test output in the ticket or on the decisions page, not in the question. Codex needs
   `[features] default_mode_request_user_input = true` in `~/.codex/config.toml` (set on this machine

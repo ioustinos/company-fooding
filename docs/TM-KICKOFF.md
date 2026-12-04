@@ -147,7 +147,9 @@ before starting work.
   List every caller (`trace_path`) in your In Review comment.
 - **Data lane:** SQL, data repair, imports, backfills, reports, `scripts/sql/**`. No `src/`, `netlify/`,
   `caterplan/` or styles — when code is the answer, name file, fault and fix, then stop.
-- **Dev Caterplan:** you work only in the worktree `../company-fooding-caterplan` (branch `caterplan`);
+- **Dev Caterplan:** your chat opens in the `company-fooding` checkout like every Orexis chat, never in
+  the worktree: the `caterplan` branch has no `.claude` folder, so a chat opened there has no push hook.
+  You edit and commit only in the worktree `../company-fooding-caterplan` (branch `caterplan`), by path;
   never switch branches in the `company-fooding` checkout. You have no staging branch: commit in the
   worktree and push nothing until the release yes (step 5 below does not apply; see «Never»).
 
