@@ -14,12 +14,12 @@ changed rule.
 
 | # | Lane title | Default agent / model / effort | Kickoff | Writes | Never |
 |---|---|---|---|---|---|
-| 1 | **Orexis · Task Manager** | Claude Code · Opus 5.5 · default | `docs/TM-KICKOFF.md` | Linear `CF` tickets, `HANDOFF.md` / `PROJECT_LOG.md`, `FOR-IOUSTINOS.md`, `.claude/main-push-approved` | product code, prod writes, pushes |
-| 2 | **Orexis · Dev App** | Claude Code · Sonnet 5.5 · default | `docs/TM-KICKOFF.md` «Lane brief» (Dev App) | `src/pages/**`, `src/App.tsx`, `src/AdminApp.tsx`, `src/CompanyApp.tsx`, `src/EmployeeApp.tsx`, `src/main.tsx`, `src/index.css`, `src/components/**`, `src/store/**`, `src/lib/{specui,specCharts,csv,invoicePdf,dealRuleText}`; functions `cf-companies`, `cf-company`, `cf-employees`, `cf-benefits`, `cf-benefit-assign`, `cf-groups`, `cf-vendors`, `cf-activity`, `cf-me`, `cf-dashboard`, `cf-employee-home` + their migrations | Engine files, `caterplan/` |
-| 3 | **Orexis · Dev Engine** | Claude Code · Sonnet 5.5 · default (Opus 5.5 for hard tickets) | `docs/TM-KICKOFF.md` «Lane brief» (Dev Engine) | GonnaOrder sync and webhook, top-ups, deal rules, billing, reports: `netlify/functions/_shared/{gonnaorder,parseGonnaOrder,syncGonnaOrder,topups,billingSplit,dealRules,dealRulesCore,dealRulesValidate}.ts`; functions `cf-sync-gonnaorder`, `cf-sync-trigger-background`, `cf-scheduled-sync`, `cf-gonnaorder-webhook`, `cf-reconcile`, `cf-topups`, `cf-topups-cron`, `cf-vouchers-health`, `cf-webhook-events`, `cf-deal-rules`, `cf-report`, `cf-companies-report`, `cf-invoices`, `cf-explain`; `scripts/fetch-go-orders.py` + their migrations | App screens, `caterplan/` |
+| 1 | **Orexis · Task Manager** | Claude Code · Opus 5.5 · default effort | `docs/TM-KICKOFF.md` | Linear `CF` tickets, `HANDOFF.md` / `PROJECT_LOG.md`, `FOR-IOUSTINOS.md`, `.claude/main-push-approved` | product code, prod writes, pushes |
+| 2 | **Orexis · Dev App** | Claude Code · Sonnet 5.5 · default effort | `docs/TM-KICKOFF.md` «Lane brief» (Dev App) | `src/pages/**`, `src/App.tsx`, `src/AdminApp.tsx`, `src/CompanyApp.tsx`, `src/EmployeeApp.tsx`, `src/main.tsx`, `src/index.css`, `src/components/**`, `src/store/**`, `src/lib/{specui,specCharts,csv,invoicePdf,dealRuleText}`; functions `cf-companies`, `cf-company`, `cf-employees`, `cf-benefits`, `cf-benefit-assign`, `cf-groups`, `cf-vendors`, `cf-activity`, `cf-me`, `cf-dashboard`, `cf-employee-home` + their migrations | Engine files, `caterplan/` |
+| 3 | **Orexis · Dev Engine** | Claude Code · Sonnet 5.5 · default effort (Opus 5.5 for hard tickets) | `docs/TM-KICKOFF.md` «Lane brief» (Dev Engine) | GonnaOrder sync and webhook, top-ups, deal rules, billing, reports: `netlify/functions/_shared/{gonnaorder,parseGonnaOrder,syncGonnaOrder,topups,billingSplit,dealRules,dealRulesCore,dealRulesValidate}.ts`; functions `cf-sync-gonnaorder`, `cf-sync-trigger-background`, `cf-scheduled-sync`, `cf-gonnaorder-webhook`, `cf-reconcile`, `cf-topups`, `cf-topups-cron`, `cf-vouchers-health`, `cf-webhook-events`, `cf-deal-rules`, `cf-report`, `cf-companies-report`, `cf-invoices`, `cf-explain`; `scripts/fetch-go-orders.py` + their migrations | App screens, `caterplan/` |
 | 4 | **Orexis · Dev Caterplan** | Claude Code · the TM picks when it starts the lane | `docs/TM-KICKOFF.md` «Lane brief» (Dev Caterplan) | `caterplan/**` on branch `caterplan`, in the worktree `../company-fooding-caterplan` only | edits in the `company-fooding` checkout (only its release push runs there, §2 step 7), `src/`, `netlify/` of the main app |
-| 5 | **Orexis · Data** | Claude Code · Sonnet 5.5 · default | `docs/TM-KICKOFF.md` «Lane brief» (Data) | SQL, data repair, imports, backfills, reports, `scripts/sql/**` | `src/`, `netlify/`, `caterplan/`, styles |
-| 6 | **Orexis · QA** | Claude Code · Opus 5.5 · default | `docs/TM-KICKOFF.md` «QA brief» | ticket comments, `docs/REUSE-MAP.md`, `docs/REUSE-PROPOSALS.md` | code, data, statuses |
+| 5 | **Orexis · Data** | Claude Code · Sonnet 5.5 · default effort | `docs/TM-KICKOFF.md` «Lane brief» (Data) | SQL, data repair, imports, backfills, reports, `scripts/sql/**` | `src/`, `netlify/`, `caterplan/`, styles |
+| 6 | **Orexis · QA** | Claude Code · Opus 5.5 · default effort | `docs/TM-KICKOFF.md` «QA brief» | ticket comments, `docs/REUSE-MAP.md`, `docs/REUSE-PROPOSALS.md` | code, data, statuses |
 
 All lanes are Claude Code chats in Paradev; there is no Codex lane. The models above are defaults: the
 TM's «Chat routes» table in `HANDOFF.md` holds the live choice per chat, and every chat opens in the
@@ -190,11 +190,12 @@ function two lanes call.
   Show the SQL or diff, the before count, then the after count.
 - **There is ONE database (`jipkzmtkmpwsuuihghol`). Local dev, the dev site and production all write to it**
   (a separate dev database is planned for later). Every write during testing is a production write. Test only
-  on «QA Test Co» (CF-117: the company, the three QA users and its `QA-TEST` orders); QA writes only there,
+  on «QA Test Co» (done in CF-117: the company, 3 QA users and 2 test orders with `QA-TEST` ids); QA writes only there,
   never on a real client company's data. Any other data write needs his yes like any prod write.
   **QA never writes data by SQL.** It asks the owning lane, which writes only on the named test records.
 - **Pushing to `dev` and moving one's own Linear ticket need no yes** (Ioustinos, 24 Nov 2026:
-  process wins over `CLAUDE.md` «show before execute» for these two). Everything else external still
+  process wins over `CLAUDE.md` «show before execute» for these two): a lane pushes to `dev` and moves its
+  own ticket to In Progress / In Review; the TM creates and routes tickets. Everything else external still
   follows show-before-execute.
 - **Only the TM closes.** Lanes stop at In Review. QA never moves a status. Nobody reopens a Done
   ticket; tell the TM.

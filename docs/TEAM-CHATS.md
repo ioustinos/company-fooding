@@ -20,6 +20,10 @@ verification quality, missed issues, rework and cost within each provider. Use t
 option that meets the task's quality and tool requirements. Preserve senior judgment for TM and
 independent deep review for QA. A risky plan still needs deep review regardless of the model.
 
+**Orexis defaults (approved):** all lanes are Claude Code in Paradev at **default effort**; TM and QA
+Opus 5.5; Dev App, Dev Engine and Data Sonnet 5.5; Dev Engine on Opus 5.5 for hard tickets; Dev
+Caterplan picked when it starts. No Codex lane. The lanes table in TEAM-PROCESS holds the same.
+
 Keep the chosen model through an active turn. Where the current agent supports switching models,
 select the new model after the turn settles and before the next prompt. The chat keeps its context.
 Avoid routine switching in a long chat. Claude documents a cold prompt cache after a model change.

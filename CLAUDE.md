@@ -44,8 +44,9 @@ independent session he asked for); decisions for him live on `FOR-IOUSTINOS.md` 
 7. Every schema change is a migration file in `supabase/migrations/` (see Migrations).
 8. Append to `PROJECT_LOG.md` after every major task.
 9. Don't claim something is fixed without a live check (cached bundles have fooled us).
-10. **Collect his decisions and to-dos** on `FOR-IOUSTINOS.md` (skill
-    `decisions-page`; the TM owns it). Chat points there in one line.
+10. **Collect his decisions and to-dos** on `FOR-IOUSTINOS.md` in the repo root, past answers in
+    `DECISIONS-ARCHIVE.md` beside it (both in `.git/info/exclude`; the parent folder holds the link
+    `../FOR-IOUSTINOS.md`; skill `decisions-page`; the TM owns it). Chat points there in one line.
     (`docs/handoffs/THINGS-FOR-YOU.md` was merged into it on 24 Nov 2026.)
 
 `.claude/settings.json` enforces part of this: denies plain pushes to `main`/`caterplan`,

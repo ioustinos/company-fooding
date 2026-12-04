@@ -2,6 +2,8 @@
 
 The Task Manager keeps this current. Decisions for Ioustinos are NOT here: they live on
 `FOR-IOUSTINOS.md` in the repo root (git-excluded; the parent folder holds a link to it). This file holds open work and known state. History: `PROJECT_LOG.md`.
+Chats: the TM keeps the «Chat routes» table (lane, agent and model, workspace, chat); lanes message
+each other with `paradev sessions send` (`docs/TEAM-CHATS.md`).
 
 Last update: 24 Nov 2026
 
