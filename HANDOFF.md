@@ -1,15 +1,18 @@
 # Orexxis · Handoff — open items
 
 The Task Manager keeps this current. Decisions for Ioustinos are NOT here: they live on
-`../FOR-IOUSTINOS.md`. This file holds open work and known state. History: `PROJECT_LOG.md`.
+`FOR-IOUSTINOS.md` in the repo root (git-excluded; the parent folder holds a link to it). This file holds open work and known state. History: `PROJECT_LOG.md`.
+Chats: the TM keeps the «Chat routes» table (lane, agent and model, workspace, chat); lanes message
+each other with `paradev sessions send` (`docs/TEAM-CHATS.md`).
 
 Last update: 24 Nov 2026
 
 ## State
-- `main` = production (company-fooding.netlify.app). `dev` = working branch, **no dev site**.
+- `main` = production (company-fooding.netlify.app). `dev` = working branch, dev site
+  https://dev--company-fooding.netlify.app (since 4 Dec 2026, shares the production database).
 - `caterplan` = Caterplan production (caterplan.netlify.app), worked in `../company-fooding-caterplan`.
-- ONE database (`jipkzmtkmpwsuuihghol`) for local and production.
-- Team process installed 24 Nov 2026 (`docs/TEAM-PROCESS.md`). Reuse map not built yet (QA's first job).
+- ONE database (`jipkzmtkmpwsuuihghol`) for local, the dev site and production.
+- Team process installed 24 Nov 2026, updated by the Workflow Manager process PR (`docs/TEAM-PROCESS.md`). Reuse map not built yet (QA's first job).
 
 ## Open work (needs a ticket and his word before anyone starts)
 - **Local dev routing:** `netlify dev` breaks on a fresh clone (`[dev] publish = "dist"` + the `/*`
