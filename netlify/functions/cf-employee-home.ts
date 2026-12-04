@@ -19,7 +19,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { splitCancelled } from './_shared/orders'
+import { selectAll, splitCancelled } from './_shared/orders'
 
 type Cadence = 'daily' | 'weekly' | 'monthly' | 'one_time'
 
@@ -101,14 +101,16 @@ export default async (req: Request, _ctx: Context) => {
       const cadence: Cadence = (rule?.topup_cadence as Cadence) || 'daily'
       const w = cycleWindow(cadence, b.valid_from, b.valid_to)
       // Sum benefit_applied for this employee within the cycle window
-      let q = sb.from('orders')
-        .select('benefit_applied, status')
-        .eq('employee_id', caller.employeeId)
-        .gte('delivery_date', w.from)
-      if (w.to) q = q.lt('delivery_date', w.to)
-      const { data: cycleOrders } = await q
+      const cycleOrders = await selectAll<{ benefit_applied: number; status: string | null }>((f, t) => {
+        let q = sb.from('orders')
+          .select('benefit_applied, status')
+          .eq('employee_id', caller.employeeId)
+          .gte('delivery_date', w.from)
+        if (w.to) q = q.lt('delivery_date', w.to)
+        return q.order('id').range(f, t)
+      })
       // CF-118: cancelled orders never count in money.
-      const { live: cycleLive, cancelled_count } = splitCancelled((cycleOrders ?? []) as Array<{ benefit_applied: number; status: string | null }>)
+      const { live: cycleLive, cancelled_count } = splitCancelled(cycleOrders)
       const used = cycleLive.reduce((acc, o) => acc + (o.benefit_applied ?? 0), 0)
       const credit = b.credit_amount
       const remaining = Math.max(0, credit - used)

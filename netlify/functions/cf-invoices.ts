@@ -19,7 +19,7 @@ import type { Context } from '@netlify/functions'
 import { ok, badRequest, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { isCancelled, splitCancelled } from './_shared/orders'
+import { isCancelled, selectAll, splitCancelled } from './_shared/orders'
 import { computeInvoice } from './_shared/dealRulesCore'
 import { loadBenefitCaps, loadCalendar, loadRules } from './_shared/dealRules'
 
@@ -54,15 +54,16 @@ export default async (req: Request, _ctx: Context) => {
     if (!companyId) return badRequest('companyId required')
 
     const sb = supabaseAdmin()
-    const { data, error } = await sb.from('orders')
+    // CF-118: paged (the API caps one read at 1,000 rows).
+    const data = await selectAll<Row>((f, t) => sb.from('orders')
       .select('vendor_id, agreement_id, employee_id, subtotal, benefit_applied, topup_amount, delivery_date, status, vendors(name)')
       .eq('company_id', companyId)
       .gte('delivery_date', from)
       .lte('delivery_date', to)
-      .limit(20000)
-    if (error) throw new Error(error.message)
+      .order('id')
+      .range(f, t))
     // CF-118: cancelled orders never count in money; counted per invoice instead.
-    const all = (data ?? []) as unknown as Row[]
+    const all = data
     const { live: rows } = splitCancelled(all)
     const cancelledByKey = new Map<string, number>()
     for (const r of all) {

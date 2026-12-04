@@ -11,7 +11,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { splitCancelled } from './_shared/orders'
+import { selectAll, splitCancelled } from './_shared/orders'
 
 export default async (req: Request, _ctx: Context) => {
   if (req.method !== 'GET') return methodNotAllowed(['GET'])
@@ -32,15 +32,16 @@ export default async (req: Request, _ctx: Context) => {
       const [empsR, bensR, ordersR, topupsR] = await Promise.all([
         sb.from('employees').select('id', { count: 'exact', head: true }).eq('company_id', c.id).eq('status', 'active'),
         sb.from('benefits').select('id', { count: 'exact', head: true }).eq('company_id', c.id).eq('status', 'active'),
-        sb.from('orders')
-          .select('subtotal, benefit_applied, topup_amount, delivery_date, status')
-          .eq('company_id', c.id).gte('delivery_date', from).lte('delivery_date', to)
-          .limit(20000),
+        selectAll<{ subtotal: number; benefit_applied: number; topup_amount: number; delivery_date: string | null; status: string }>((f, t) =>
+          sb.from('orders')
+            .select('subtotal, benefit_applied, topup_amount, delivery_date, status')
+            .eq('company_id', c.id).gte('delivery_date', from).lte('delivery_date', to)
+            .order('id').range(f, t)),
         sb.from('benefit_topups').select('status, applied_at, benefits!inner(company_id)')
           .eq('benefits.company_id', c.id)
           .order('applied_at', { ascending: false }).limit(200),
       ])
-      const ordersAll = (ordersR.data ?? []) as Array<{ subtotal: number; benefit_applied: number; topup_amount: number; delivery_date: string | null; status: string }>
+      const ordersAll = ordersR
       // CF-118: cancelled orders never count in money; counted separately.
       const { live: orders, cancelled_count } = splitCancelled(ordersAll)
       const totals = orders.reduce((a, o) => ({

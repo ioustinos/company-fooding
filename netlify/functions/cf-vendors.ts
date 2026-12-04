@@ -10,7 +10,7 @@ import type { Context } from '@netlify/functions'
 import { ok, badRequest, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { splitCancelled } from './_shared/orders'
+import { selectAll, splitCancelled } from './_shared/orders'
 import { activeOn } from './_shared/dealRulesCore'
 import { loadRules } from './_shared/dealRules'
 import { athensToday } from './_shared/dealRulesValidate'
@@ -60,18 +60,22 @@ export default async (req: Request, _ctx: Context) => {
 
       // last 90 days of orders for this vendor + this company
       const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 90)
-      const { data: orders } = vendorId
-        ? await sb.from('orders')
+      // CF-118: totals sum EVERY order of the window (paged; the old .limit(500)
+      // cut the totals too). The list below still shows the 500 newest.
+      const allOrders = vendorId
+        ? await selectAll<Record<string, unknown>>((f, t) => sb.from('orders')
             .select('id, delivery_date, subtotal, benefit_applied, topup_amount, status, employees(display_name, external_ref)')
             .eq('company_id', agreement.company_id)
             .eq('vendor_id', vendorId)
             .gte('delivery_date', from.toISOString().slice(0, 10))
             .order('delivery_date', { ascending: false })
-            .limit(500)
-        : { data: [] as Array<Record<string, unknown>> }
+            .order('id')
+            .range(f, t))
+        : []
+      const orders = allOrders.slice(0, 500)
 
       // aggregate — CF-118: cancelled orders never count in money; the list keeps them (with status).
-      const { live, cancelled_count } = splitCancelled((orders ?? []) as Array<{ status: string | null }>)
+      const { live, cancelled_count } = splitCancelled(allOrders as Array<{ status: string | null }>)
       const totals = { orders: 0, gross: 0, benefit: 0, employees: new Set<string>() }
       const byEmp = new Map<string, { name: string; orders: number; gross: number }>()
       for (const o of live as unknown as Array<{ subtotal: number; benefit_applied: number; employees: { display_name: string | null; external_ref: string | null } | null }>) {

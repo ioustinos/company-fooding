@@ -12,7 +12,7 @@ import type { Context } from '@netlify/functions'
 import { ok, badRequest, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { isCancelled } from './_shared/orders'
+import { isCancelled, selectAll } from './_shared/orders'
 import { logActivity } from './_shared/activity'
 
 type InRow = { display_name?: string; email?: string; external_ref?: string }
@@ -89,11 +89,12 @@ export default async (req: Request, _ctx: Context) => {
         for (const a of (aRows ?? []) as Array<{ employee_id: string }>) benefitsCount.set(a.employee_id, (benefitsCount.get(a.employee_id) ?? 0) + 1)
         // lifetime spend per employee (orders.subtotal). CF-118: cancelled orders
         // never count in money; counted per employee instead.
-        const { data: oRows } = await sb.from('orders')
-          .select('employee_id, subtotal, status').in('employee_id', ids)
+        // Paged: the API caps one read at 1,000 rows (Queensway Navigation has 2,185 orders).
+        const oRows = await selectAll<{ employee_id: string; subtotal: number; status: string | null }>((f, t) =>
+          sb.from('orders').select('employee_id, subtotal, status').in('employee_id', ids).order('id').range(f, t))
         const spend = new Map<string, number>()
         const cancelled = new Map<string, number>()
-        for (const o of (oRows ?? []) as Array<{ employee_id: string; subtotal: number; status: string | null }>) {
+        for (const o of oRows) {
           if (isCancelled(o)) cancelled.set(o.employee_id, (cancelled.get(o.employee_id) ?? 0) + 1)
           else spend.set(o.employee_id, (spend.get(o.employee_id) ?? 0) + (o.subtotal ?? 0))
         }

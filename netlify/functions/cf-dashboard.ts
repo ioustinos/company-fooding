@@ -11,7 +11,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { splitCancelled } from './_shared/orders'
+import { selectAll, splitCancelled } from './_shared/orders'
 
 type Row = {
   company_id: string | null
@@ -43,21 +43,21 @@ export default async (req: Request, _ctx: Context) => {
       caller.role === 'company_admin' ? caller.companyId : url.searchParams.get('companyId')
 
     const sb = supabaseAdmin()
-    let q = sb
-      .from('orders')
-      .select(
-        'company_id, employee_id, voucher_code, subtotal, benefit_applied, topup_amount, ' +
-        'delivery_date, status, employees(display_name), vendors(name)',
-      )
-      .gte('delivery_date', from)
-      .lte('delivery_date', to)
-      .limit(10000)
-    if (companyId) q = q.eq('company_id', companyId)
-
-    const { data, error } = await q
-    if (error) throw new Error(`Failed to load orders: ${error.message}`)
-    // CF-118: cancelled orders never count in money; the screen gets their count.
-    const { live: rows, cancelled_count } = splitCancelled((data ?? []) as unknown as Row[])
+    // CF-118: paged (the API caps one read at 1,000 rows); cancelled orders
+    // never count in money, the screen gets their count.
+    const all = await selectAll<Row>((f, t) => {
+      let q = sb
+        .from('orders')
+        .select(
+          'company_id, employee_id, voucher_code, subtotal, benefit_applied, topup_amount, ' +
+          'delivery_date, status, employees(display_name), vendors(name)',
+        )
+        .gte('delivery_date', from)
+        .lte('delivery_date', to)
+      if (companyId) q = q.eq('company_id', companyId)
+      return q.order('id').range(f, t)
+    })
+    const { live: rows, cancelled_count } = splitCancelled(all)
 
     const totals = { orders: 0, gross: 0, benefit: 0, topup: 0, employees: new Set<string>() }
     const trendMap = new Map<string, { date: string; gross: number; benefit: number; orders: number }>()

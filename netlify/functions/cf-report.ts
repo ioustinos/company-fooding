@@ -22,7 +22,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
-import { splitCancelled } from './_shared/orders'
+import { selectAll, splitCancelled } from './_shared/orders'
 import { activeOn, computeInvoice, type DealRule } from './_shared/dealRulesCore'
 import { loadBenefitCaps, loadCalendar, loadRules } from './_shared/dealRules'
 
@@ -78,23 +78,21 @@ export default async (req: Request, _ctx: Context) => {
     }
 
     const sb = supabaseAdmin()
-    let q = sb
-      .from('orders')
-      .select(
-        'external_order_id, order_token, voucher_code, company_id, employee_id, agreement_id, ' +
-        'subtotal, benefit_applied, vendor_loyalty, vendor_discount, topup_amount, total, delivery_date, status, placed_at, ' +
-        'employees(display_name, external_ref), companies(name)',
-      )
-      .gte('delivery_date', from)
-      .lte('delivery_date', to)
-      .order('placed_at', { ascending: false })
-      .limit(5000)
-
-    if (scopeCompanyId) q = q.eq('company_id', scopeCompanyId)
-
-    const { data, error } = await q
-    if (error) throw new Error(`Failed to load orders: ${error.message}`)
-    const allRows = (data ?? []) as unknown as OrderRow[]
+    // CF-118: paged (the API caps one read at 1,000 rows; the old .limit(5000)
+    // cut every long-range report at 1,000).
+    const allRows = await selectAll<OrderRow>((f, t) => {
+      let q = sb
+        .from('orders')
+        .select(
+          'external_order_id, order_token, voucher_code, company_id, employee_id, agreement_id, ' +
+          'subtotal, benefit_applied, vendor_loyalty, vendor_discount, topup_amount, total, delivery_date, status, placed_at, ' +
+          'employees(display_name, external_ref), companies(name)',
+        )
+        .gte('delivery_date', from)
+        .lte('delivery_date', to)
+      if (scopeCompanyId) q = q.eq('company_id', scopeCompanyId)
+      return q.order('placed_at', { ascending: false }).order('id').range(f, t)
+    })
     // CF-118: cancelled orders never count in money. Totals, per-company/
     // employee/day and billing use `rows` (live only); the order list below
     // keeps every row with its status, and `cancelled_count` is returned.
