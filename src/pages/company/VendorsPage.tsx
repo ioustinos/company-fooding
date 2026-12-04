@@ -33,6 +33,8 @@ export default function VendorsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)   // Retry: re-run the fetch effect
 
   useEffect(() => {
     if (!token || !selectedId) return
@@ -45,7 +47,7 @@ export default function VendorsPage() {
       } catch (e) { setError(friendlyError(e, lang)) }
       finally { setLoading(false) }
     })()
-  }, [token, selectedId])
+  }, [token, selectedId, reloadKey])
 
   const connected = useMemo(() => rows.filter((v) => v.shopIds.length > 0).length, [rows])
   const active = useMemo(() => rows.filter((v) => v.status === 'active').length, [rows])

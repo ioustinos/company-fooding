@@ -300,15 +300,17 @@ export default function EmployeeEditPage() {
                   {/* Inline picker — assign a new benefit without leaving this page */}
                   <div className="mt-3">
                     {!pickerOpen ? (
-                      <Btn variant="secondary" size="md" onClick={() => setPickerOpen(true)}
-                        disabled={assignableBenefits.length === 0}
+                      <span className="inline-block"
                         title={assignableBenefits.length === 0
                           ? (availableBenefits.length === 0
                               ? L('Δεν υπάρχουν ενεργές παροχές — φτιάξτε μία από «Παροχές»', 'No active benefits — create one from "Benefits"')
                               : L('Όλες οι ενεργές παροχές έχουν ήδη ανατεθεί', 'All active benefits are already assigned'))
                           : undefined}>
-                        <Icon name="plus" /><span>{L('Προσθήκη παροχής', 'Add benefit')}</span>
-                      </Btn>
+                        <Btn variant="secondary" size="md" onClick={() => setPickerOpen(true)}
+                          disabled={assignableBenefits.length === 0}>
+                          <Icon name="plus" /><span>{L('Προσθήκη παροχής', 'Add benefit')}</span>
+                        </Btn>
+                      </span>
                     ) : (
                       <div className="flex items-center gap-2 p-3 border border-line rounded bg-bg/40">
                         <select

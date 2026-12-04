@@ -45,6 +45,8 @@ export default function CompanyDashboard() {
   const [activity, setActivity] = useState<ActivityEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)   // Retry: re-run the fetch effect
 
   // Dashboard chart range. Default = current month (resets 1st of month).
   // Switch to 'week' for a rolling 7-day read.
@@ -75,7 +77,7 @@ export default function CompanyDashboard() {
       } catch (e) { setError(friendlyError(e, lang)) }
       finally { setLoading(false) }
     })()
-  }, [session?.access_token, selectedId, from, to])
+  }, [session?.access_token, selectedId, from, to, reloadKey])
 
   function actKind(kind: string): 'order' | 'signup' | 'invoice' | 'benefit_start' | 'topup_failed' {
     if (kind.startsWith('employee.')) return 'signup'

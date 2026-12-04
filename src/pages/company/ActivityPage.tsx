@@ -31,6 +31,8 @@ export default function ActivityPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const load = () => setReloadKey((k) => k + 1)   // Retry: re-run the fetch effect
 
   useEffect(() => {
     if (!token || !selectedId) return
@@ -43,7 +45,7 @@ export default function ActivityPage() {
       } catch (e) { setError(friendlyError(e, lang)) }
       finally { setLoading(false) }
     })()
-  }, [token, selectedId])
+  }, [token, selectedId, reloadKey])
 
   return (
     <section className="p-4 md:p-8 space-y-6 max-w-[1100px]">

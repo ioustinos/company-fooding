@@ -5,6 +5,7 @@ import { useCompanyStore } from '../../store/useCompanyStore'
 import { useUIStore } from '../../store/useUIStore'
 import {
   Icon, Btn, FormSection, Field, RadioCard, txtInputCls, selectCls, moneyFull,
+  ErrorBanner, friendlyError,
 } from '../../lib/specui'
 
 // ── types ────────────────────────────────────────────────────────────────
