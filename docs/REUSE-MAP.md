@@ -1,7 +1,7 @@
 # Orexis · Reuse map
 
 **Last sweep:** `dev` 40c01f5 · `caterplan` aa9b11c · 2026-12-04 · QA (first run)
-**Updated:** 2026-12-04 for CF-114 (c0d9954), CF-116 (85a7630), CF-115 (316958e) — on `dev`, not released.
+**Updated:** 2026-12-04 for CF-114 (c0d9954, live on production), CF-116 (85a7630), CF-115 (316958e) — CF-115 and CF-116 on `dev`, not released.
 **Merge plans:** `docs/REUSE-PROPOSALS.md` (P = merge, D = delete, C = bug or decision).
 
 **How to use it.** Before you write a function, component, hook, style, RPC or column, find its job
