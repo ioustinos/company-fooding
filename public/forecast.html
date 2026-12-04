@@ -178,40 +178,6 @@
   .event-viz-toggle { font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
   .events-empty { color: #9ca3af; font-size: 14px; font-style: italic; padding: 24px; text-align: center; grid-column: 1 / -1; }
 
-  /* Chat agent — bottom-right floating panel */
-  .chat-fab { position: fixed; bottom: 22px; right: 22px; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #db2777); color: white; border: none; cursor: pointer; box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4); font-size: 24px; z-index: 100; display: flex; align-items: center; justify-content: center; transition: transform 0.15s; }
-  .chat-fab:hover { transform: scale(1.06); }
-  .chat-fab.open { background: #374151; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
-  .chat-panel { position: fixed; bottom: 92px; right: 22px; width: 440px; max-width: calc(100vw - 44px); height: 600px; max-height: calc(100vh - 130px); background: white; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.18); z-index: 99; display: none; flex-direction: column; overflow: hidden; }
-  .chat-panel.open { display: flex; }
-  .chat-header { padding: 14px 16px; background: linear-gradient(135deg, #7c3aed, #db2777); color: white; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-  .chat-header h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.03em; flex: 1; }
-  .chat-header .chat-sub { font-size: 11px; opacity: 0.85; font-weight: 400; }
-  .chat-header button { background: rgba(255,255,255,0.18); color: white; border: none; cursor: pointer; padding: 4px 9px; border-radius: 5px; font-size: 12px; }
-  .chat-header button:hover { background: rgba(255,255,255,0.28); }
-  .chat-messages { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; background: #fafafa; }
-  .chat-msg { display: flex; flex-direction: column; gap: 4px; max-width: 88%; }
-  .chat-msg.user { align-self: flex-end; }
-  .chat-msg.assistant { align-self: flex-start; }
-  .chat-msg .who { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af; font-weight: 700; }
-  .chat-msg.user .who { text-align: right; color: #6b21a8; }
-  .chat-msg.assistant .who { color: #be185d; }
-  .chat-msg .bubble { padding: 9px 13px; border-radius: 10px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
-  .chat-msg.user .bubble { background: #ede9fe; color: #4c1d95; border: 1px solid #ddd6fe; }
-  .chat-msg.assistant .bubble { background: white; color: #1f2937; border: 1px solid #e5e7eb; }
-  .chat-msg.error .bubble { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-  .chat-msg.thinking .bubble { background: white; color: #6b7280; font-style: italic; border: 1px solid #e5e7eb; }
-  .chat-input-row { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid #e5e7eb; background: white; flex-shrink: 0; }
-  .chat-input-row textarea { flex: 1; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; min-height: 38px; max-height: 120px; line-height: 1.45; }
-  .chat-input-row textarea:focus { outline: none; border-color: #7c3aed; }
-  .chat-input-row button { padding: 0 18px; background: #7c3aed; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
-  .chat-input-row button:disabled { background: #d1d5db; cursor: not-allowed; }
-  .chat-input-row button:hover:not(:disabled) { background: #6d28d9; }
-  .chat-suggestions { padding: 0 14px 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .chat-suggestions .suggestion { font-size: 11px; padding: 5px 10px; background: white; border: 1px solid #e5e7eb; border-radius: 14px; cursor: pointer; color: #4b5563; }
-  .chat-suggestions .suggestion:hover { background: #f5f3ff; border-color: #c4b5fd; color: #6d28d9; }
-  .chat-empty { color: #9ca3af; font-size: 13px; text-align: center; padding: 24px 16px; font-style: italic; line-height: 1.5; }
-
   /* Modal for import */
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 100; }
   .modal-bg.open { display: flex; }
@@ -298,33 +264,6 @@
       <table class="forecast" id="forecast-table"></table>
     </div>
   </main>
-</div>
-
-<!-- Chat agent (in-page Claude) -->
-<button id="chat-fab" class="chat-fab" onclick="toggleChat()" title="Ask Claude about the model">💬</button>
-<div id="chat-panel" class="chat-panel">
-  <div class="chat-header">
-    <div>
-      <h3>Ask Claude about the model</h3>
-      <div class="chat-sub">Anything on this page — formulas, patterns, sensitivities, what-ifs.</div>
-    </div>
-    <button onclick="toggleChat()">×</button>
-  </div>
-  <div id="chat-messages" class="chat-messages">
-    <div class="chat-empty">
-      Ask anything about your current scenario — Claude has access to your live knobs, events, and computed monthly results.
-    </div>
-  </div>
-  <div class="chat-suggestions" id="chat-suggestions">
-    <span class="suggestion" onclick="askSuggestion(this.textContent)">Why is the effective churn rate U-shaped?</span>
-    <span class="suggestion" onclick="askSuggestion(this.textContent)">What knob would most improve LTV:CAC?</span>
-    <span class="suggestion" onclick="askSuggestion(this.textContent)">When do we hit breakeven and what drives it?</span>
-    <span class="suggestion" onclick="askSuggestion(this.textContent)">Explain my saturation curve at M36</span>
-  </div>
-  <div class="chat-input-row">
-    <textarea id="chat-input" placeholder="Ask anything about the model…" onkeydown="chatKeydown(event)"></textarea>
-    <button id="chat-send" onclick="sendChat()">Send</button>
-  </div>
 </div>
 
 <div class="event-popup" id="event-popup">
@@ -1732,115 +1671,6 @@ function recompute() {
   renderCards(result);
   renderCharts(result);
   renderTable(result);
-}
-
-// =============================================================================
-// CHAT AGENT — in-page Claude
-// =============================================================================
-
-// Use canonical Netlify Functions path directly — the /api/* rewrite via _redirects
-// dropped POST requests to 404 in this site config, so we skip the rewrite layer.
-const CHAT_ENDPOINT = '/.netlify/functions/cf-explain';
-let chatHistory = []; // [{role: 'user'|'assistant'|'error', content: string}]
-let chatBusy = false;
-
-function toggleChat() {
-  const panel = document.getElementById('chat-panel');
-  const fab = document.getElementById('chat-fab');
-  const isOpen = panel.classList.toggle('open');
-  fab.classList.toggle('open', isOpen);
-  fab.textContent = isOpen ? '×' : '💬';
-  if (isOpen) {
-    setTimeout(() => document.getElementById('chat-input').focus(), 100);
-  }
-}
-
-function chatKeydown(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendChat();
-  }
-}
-
-function askSuggestion(text) {
-  const input = document.getElementById('chat-input');
-  input.value = text;
-  sendChat();
-}
-
-function captureSimulatorState() {
-  // Build the same {knobs, events} bundle as Export config, plus the months[] result
-  const knobValues = {};
-  for (const k of Object.keys(knobs)) knobValues[k] = getKnob(k);
-  const result = computeForecast();
-  return { knobs: knobValues, events, months: result.months };
-}
-
-function renderChatMessages() {
-  const box = document.getElementById('chat-messages');
-  if (chatHistory.length === 0) {
-    box.innerHTML = '<div class="chat-empty">Ask anything about your current scenario — Claude has access to your live knobs, events, and computed monthly results.</div>';
-    return;
-  }
-  box.innerHTML = chatHistory.map(m => {
-    const who = m.role === 'user' ? 'You'
-              : m.role === 'error' ? 'Error'
-              : m.role === 'thinking' ? 'Claude'
-              : 'Claude';
-    const cls = m.role === 'thinking' ? 'assistant thinking'
-              : m.role;
-    return `<div class="chat-msg ${cls}"><div class="who">${who}</div><div class="bubble">${escapeHtml(m.content)}</div></div>`;
-  }).join('');
-  box.scrollTop = box.scrollHeight;
-}
-
-async function sendChat() {
-  if (chatBusy) return;
-  const input = document.getElementById('chat-input');
-  const question = input.value.trim();
-  if (!question) return;
-
-  // UI: append user message + a thinking placeholder
-  chatHistory.push({ role: 'user', content: question });
-  chatHistory.push({ role: 'thinking', content: 'Thinking…' });
-  renderChatMessages();
-  input.value = '';
-  chatBusy = true;
-  document.getElementById('chat-send').disabled = true;
-
-  // Hide the suggestions chip-row after the first message
-  const sugg = document.getElementById('chat-suggestions');
-  if (sugg) sugg.style.display = 'none';
-
-  try {
-    const state = captureSimulatorState();
-    const res = await fetch(CHAT_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, state }),
-    });
-
-    // Remove the thinking placeholder
-    chatHistory.pop();
-
-    if (!res.ok) {
-      const errText = await res.text();
-      let detail = errText;
-      try { detail = JSON.parse(errText).error || JSON.parse(errText).detail || errText; } catch {}
-      chatHistory.push({ role: 'error', content: `${res.status} — ${detail}` });
-    } else {
-      const data = await res.json();
-      const answer = (data.answer || '(empty response)').trim();
-      chatHistory.push({ role: 'assistant', content: answer });
-    }
-  } catch (e) {
-    chatHistory.pop(); // remove thinking
-    chatHistory.push({ role: 'error', content: 'Network error: ' + (e.message || e) });
-  } finally {
-    chatBusy = false;
-    document.getElementById('chat-send').disabled = false;
-    renderChatMessages();
-  }
 }
 
 // =============================================================================
