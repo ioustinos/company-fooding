@@ -10,18 +10,20 @@ Development runs in **Claude Code on Ioustinos's Mac** since 2026-11-16 (see
 the memory: this file = rules + infra + decisions, `PROJECT_LOG.md` = history.
 
 ## Team process
-Read `docs/TEAM-PROCESS.md` and `docs/REUSE-MAP.md` before any work. Your lane is in
-your session title. Ioustinos talks only to the Task Manager; decisions for him live on
-`../FOR-IOUSTINOS.md`.
+Read `docs/TEAM-PROCESS.md`, `docs/TEAM-CHATS.md`, `docs/REUSE-MAP.md` and `HANDOFF.md` before any
+work; your role's kickoff is in the process table (the TM: `docs/TM-KICKOFF.md`; lanes and QA: the
+briefs at its end). Your lane is in your chat title. Ioustinos talks only to the Task Manager (or to an
+independent session he asked for); decisions for him live on `FOR-IOUSTINOS.md` in the repo root
+(listed in `.git/info/exclude`, never committed; the parent folder holds a link to it).
 
 | Session | Owns |
 |---|---|
-| Orexxis · Task Manager | tickets, routing, HANDOFF / PROJECT_LOG, release approval file — no code |
-| Orexxis · Dev App | screens (`src/pages`, shells, store, components) + admin CRUD functions |
-| Orexxis · Dev Engine | GonnaOrder sync/webhook, top-ups, deal rules, billing, reports |
-| Orexxis · Dev Caterplan | `caterplan/` in worktree `../company-fooding-caterplan`, branch `caterplan` |
-| Orexxis · Data | SQL, data repair, imports, backfills, reports — no app code |
-| Orexxis · QA | verdicts, reuse map — no code, data or statuses |
+| Orexis · Task Manager | tickets, routing, HANDOFF / PROJECT_LOG, release approval file — no code |
+| Orexis · Dev App | screens (`src/pages`, shells, store, components) + admin CRUD functions |
+| Orexis · Dev Engine | GonnaOrder sync/webhook, top-ups, deal rules, billing, reports |
+| Orexis · Dev Caterplan | `caterplan/` in worktree `../company-fooding-caterplan`, branch `caterplan` |
+| Orexis · Data | SQL, data repair, imports, backfills, reports — no app code |
+| Orexis · QA | verdicts, reuse map — no code, data or statuses |
 
 ## Operating rules (Ioustinos's own — not sandbox workarounds)
 1. **Show before execute.** Before ANY write to Linear, Supabase, GitHub, Netlify,
@@ -42,14 +44,17 @@ your session title. Ioustinos talks only to the Task Manager; decisions for him 
 7. Every schema change is a migration file in `supabase/migrations/` (see Migrations).
 8. Append to `PROJECT_LOG.md` after every major task.
 9. Don't claim something is fixed without a live check (cached bundles have fooled us).
-10. **Collect his decisions and to-dos** on `../FOR-IOUSTINOS.md` (skill
+10. **Collect his decisions and to-dos** on `FOR-IOUSTINOS.md` (skill
     `decisions-page`; the TM owns it). Chat points there in one line.
     (`docs/handoffs/THINGS-FOR-YOU.md` was merged into it on 24 Nov 2026.)
 
 `.claude/settings.json` enforces part of this: denies plain pushes to `main`/`caterplan`,
 force-push, `git add -A`/`.`, `git commit -a`, `netlify deploy --prod`; asks before
-`supabase db push`; the PreToolUse hook `.claude/hooks/block-main-push.sh` blocks every
-push to `main`/`caterplan` except the one sha in `.claude/main-push-approved`.
+`supabase db push`; the PreToolUse hook `.claude/hooks/block-main-push.sh caterplan` blocks every
+push to `main`/`caterplan` except one push of the one sha in `.claude/main-push-approved`
+(`<sha>` = `main`, `<sha> caterplan` = `caterplan`; run the push as its own call:
+`git push origin <sha>:<branch>`, a literal sha, nothing before or after it). The hook and the
+denies run in Claude Code only: a Codex chat keeps the same rule in words.
 
 ## Stack
 - React 19.2 + **TypeScript ~6.0** + Vite 8, React Router 7 (`BrowserRouter`), Zustand 5
