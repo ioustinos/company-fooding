@@ -169,8 +169,9 @@ function two lanes call.
    the site answers.
    **Orexis:** the hook command in `.claude/settings.json` is `block-main-push.sh caterplan`. The
    approval file is the one in the `company-fooding` checkout (`company-fooding/.claude/main-push-approved`),
-   for both branches. Before writing it the TM checks the sha with `git merge-base --is-ancestor` (it is on
-   the branch being released) and writes the **full** sha. The TM sends the push order to the lane from a
+   for both branches. Before writing it the TM checks that the sha is on the branch being released
+   (`git merge-base --is-ancestor <sha> origin/dev` for `main`; `git merge-base --is-ancestor <sha> caterplan`
+   for Caterplan; exit 0 = yes) and writes the **full** sha. The TM sends the push order to the lane from a
    file, so the command arrives exactly. Release to `main`: the TM writes `<sha>`; the lane runs
    `git push origin <sha>:main`. Release of Caterplan: the TM writes `<sha> caterplan`; Dev Caterplan runs
    `git push origin <sha>:caterplan` from its chat's folder, the `company-fooding` checkout: a bare push,

@@ -81,9 +81,10 @@ you check prod → close-out.
   `.claude/main-push-approved`, tell the lane «push exactly `git push origin <sha>:main`». For an extra
   production branch (named in the hook command) write `<sha> <branch>` and the lane pushes
   `git push origin <sha>:<branch>`; a `<sha>` alone means `main` only. **Orexis:** `<sha>` for a
-  release to `main`; `<sha> caterplan` for a Caterplan release. First check the sha with
-  `git merge-base --is-ancestor`, then send the push order from a file so it arrives exactly. Dev Caterplan
-  pushes a bare `git push origin <sha>:caterplan` from the `company-fooding` checkout, no `cd`). After the
+  release to `main`; `<sha> caterplan` for a Caterplan release. First check the sha:
+  `git merge-base --is-ancestor <sha> origin/dev` (main) or `git merge-base --is-ancestor <sha> caterplan`
+  (Caterplan), exit 0 = yes; then send the push order from a file so it arrives exactly. Dev Caterplan
+  pushes a bare `git push origin <sha>:caterplan` from the `company-fooding` checkout, no `cd`. After the
   push: production deploy ready, the site answers, then close-out.
 - **Prod yeses:** quote his words to the lane and name exactly what they cover. If a lane's own rule
   refuses a relayed yes, tell him in one line that he must change that rule once in the lane.
