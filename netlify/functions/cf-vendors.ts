@@ -10,6 +10,7 @@ import type { Context } from '@netlify/functions'
 import { ok, badRequest, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { splitCancelled } from './_shared/orders'
 import { activeOn } from './_shared/dealRulesCore'
 import { loadRules } from './_shared/dealRules'
 import { athensToday } from './_shared/dealRulesValidate'
@@ -61,7 +62,7 @@ export default async (req: Request, _ctx: Context) => {
       const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 90)
       const { data: orders } = vendorId
         ? await sb.from('orders')
-            .select('id, delivery_date, subtotal, benefit_applied, topup_amount, employees(display_name, external_ref)')
+            .select('id, delivery_date, subtotal, benefit_applied, topup_amount, status, employees(display_name, external_ref)')
             .eq('company_id', agreement.company_id)
             .eq('vendor_id', vendorId)
             .gte('delivery_date', from.toISOString().slice(0, 10))
@@ -69,10 +70,11 @@ export default async (req: Request, _ctx: Context) => {
             .limit(500)
         : { data: [] as Array<Record<string, unknown>> }
 
-      // aggregate
+      // aggregate — CF-118: cancelled orders never count in money; the list keeps them (with status).
+      const { live, cancelled_count } = splitCancelled((orders ?? []) as Array<{ status: string | null }>)
       const totals = { orders: 0, gross: 0, benefit: 0, employees: new Set<string>() }
       const byEmp = new Map<string, { name: string; orders: number; gross: number }>()
-      for (const o of (orders ?? []) as Array<{ subtotal: number; benefit_applied: number; employees: { display_name: string | null; external_ref: string | null } | null }>) {
+      for (const o of live as unknown as Array<{ subtotal: number; benefit_applied: number; employees: { display_name: string | null; external_ref: string | null } | null }>) {
         totals.orders++; totals.gross += o.subtotal; totals.benefit += o.benefit_applied
         const name = o.employees?.display_name ?? o.employees?.external_ref ?? '—'
         if (o.employees?.external_ref) totals.employees.add(o.employees.external_ref)
@@ -84,7 +86,7 @@ export default async (req: Request, _ctx: Context) => {
 
       return ok({
         agreement,
-        totals: { orders: totals.orders, gross: totals.gross, benefit: totals.benefit, employees: totals.employees.size },
+        totals: { orders: totals.orders, gross: totals.gross, benefit: totals.benefit, employees: totals.employees.size, cancelled_count },
         topEmployees,
         orders: orders ?? [],
       })

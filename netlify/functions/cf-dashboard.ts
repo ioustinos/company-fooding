@@ -11,6 +11,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { splitCancelled } from './_shared/orders'
 
 type Row = {
   company_id: string | null
@@ -20,6 +21,7 @@ type Row = {
   benefit_applied: number
   topup_amount: number
   delivery_date: string | null
+  status: string | null
   employees: { display_name: string | null } | null
   vendors: { name: string | null } | null
 }
@@ -45,7 +47,7 @@ export default async (req: Request, _ctx: Context) => {
       .from('orders')
       .select(
         'company_id, employee_id, voucher_code, subtotal, benefit_applied, topup_amount, ' +
-        'delivery_date, employees(display_name), vendors(name)',
+        'delivery_date, status, employees(display_name), vendors(name)',
       )
       .gte('delivery_date', from)
       .lte('delivery_date', to)
@@ -54,7 +56,8 @@ export default async (req: Request, _ctx: Context) => {
 
     const { data, error } = await q
     if (error) throw new Error(`Failed to load orders: ${error.message}`)
-    const rows = (data ?? []) as unknown as Row[]
+    // CF-118: cancelled orders never count in money; the screen gets their count.
+    const { live: rows, cancelled_count } = splitCancelled((data ?? []) as unknown as Row[])
 
     const totals = { orders: 0, gross: 0, benefit: 0, topup: 0, employees: new Set<string>() }
     const trendMap = new Map<string, { date: string; gross: number; benefit: number; orders: number }>()
@@ -115,6 +118,7 @@ export default async (req: Request, _ctx: Context) => {
         benefit: totals.benefit,
         topup: totals.topup,
         employees: totals.employees.size,
+        cancelled_count,
       },
       trend,
       byWeekday: weekday,

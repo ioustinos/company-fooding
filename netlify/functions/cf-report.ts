@@ -22,6 +22,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { splitCancelled } from './_shared/orders'
 import { activeOn, computeInvoice, type DealRule } from './_shared/dealRulesCore'
 import { loadBenefitCaps, loadCalendar, loadRules } from './_shared/dealRules'
 
@@ -93,7 +94,11 @@ export default async (req: Request, _ctx: Context) => {
 
     const { data, error } = await q
     if (error) throw new Error(`Failed to load orders: ${error.message}`)
-    const rows = (data ?? []) as unknown as OrderRow[]
+    const allRows = (data ?? []) as unknown as OrderRow[]
+    // CF-118: cancelled orders never count in money. Totals, per-company/
+    // employee/day and billing use `rows` (live only); the order list below
+    // keeps every row with its status, and `cancelled_count` is returned.
+    const { live: rows, cancelled_count } = splitCancelled(allRows)
 
     // Deal rules for every deal in the result.
     const agreementIds = [...new Set(rows.map((r) => r.agreement_id).filter((x): x is string => !!x))]
@@ -105,7 +110,7 @@ export default async (req: Request, _ctx: Context) => {
     // `benefit` = company benefit (already capped; vendor loyalty excluded).
     // `net_benefit` = benefit − benefit-invoice discount (per the deal's rules).
     // `billed` = what the company owes incl. any minimum-commitment top-up.
-    const totals = { orders: 0, gross: 0, benefit: 0, net_benefit: 0, topup: 0, loyalty: 0, vendor_discount: 0, billed: 0, min_topup: 0 }
+    const totals = { orders: 0, cancelled_count, gross: 0, benefit: 0, net_benefit: 0, topup: 0, loyalty: 0, vendor_discount: 0, billed: 0, min_topup: 0 }
     type Agg = { orders: number; gross: number; benefit: number; net_benefit: number; topup: number; loyalty: number; vendor_discount: number }
     const zero = (): Agg => ({ orders: 0, gross: 0, benefit: 0, net_benefit: 0, topup: 0, loyalty: 0, vendor_discount: 0 })
     const add = (a: Agg, r: OrderRow, net: number) => {
@@ -183,7 +188,7 @@ export default async (req: Request, _ctx: Context) => {
     }
     // Orders without a deal (unmatched) bill at face value.
     for (const r of rows) {
-      if (r.agreement_id || r.status === 'cancelled') continue
+      if (r.agreement_id) continue
       const cKey = r.company_id ?? 'none'
       const bc = billedByCompany.get(cKey) ?? { net: 0, billed: 0, min_topup: 0, periods: 0, minimum_label: null as string | null, minimum_amount_cents: null as number | null, minimum_period: null as string | null }
       bc.net += r.benefit_applied; bc.billed += r.benefit_applied
@@ -216,7 +221,7 @@ export default async (req: Request, _ctx: Context) => {
       .map((d) => ({ date: d.date, orders: d.orders, employees: d.employees.size, gross: d.gross, benefit: d.benefit, net_benefit: d.net_benefit, topup: d.topup, loyalty: d.loyalty, vendor_discount: d.vendor_discount, billed: billedByDay.get(d.date)?.billed ?? 0, min_topup: billedByDay.get(d.date)?.min_topup ?? 0 }))
       .sort((a, b) => a.date.localeCompare(b.date))
 
-    const orders = rows.slice(0, 500).map((r) => ({
+    const orders = allRows.slice(0, 500).map((r) => ({
       date: r.delivery_date,
       token: r.order_token,
       voucher: r.voucher_code,
@@ -240,7 +245,7 @@ export default async (req: Request, _ctx: Context) => {
       perEmployee,
       perDay,
       orders,
-      orderCountTotal: rows.length,
+      orderCountTotal: allRows.length,
     })
   } catch (e) {
     return errorResponse(e)

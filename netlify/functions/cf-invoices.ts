@@ -19,6 +19,7 @@ import type { Context } from '@netlify/functions'
 import { ok, badRequest, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { isCancelled, splitCancelled } from './_shared/orders'
 import { computeInvoice } from './_shared/dealRulesCore'
 import { loadBenefitCaps, loadCalendar, loadRules } from './_shared/dealRules'
 
@@ -30,6 +31,7 @@ type Row = {
   benefit_applied: number
   topup_amount: number
   delivery_date: string | null
+  status: string | null
   vendors: { name: string | null } | null
 }
 
@@ -53,14 +55,21 @@ export default async (req: Request, _ctx: Context) => {
 
     const sb = supabaseAdmin()
     const { data, error } = await sb.from('orders')
-      .select('vendor_id, agreement_id, employee_id, subtotal, benefit_applied, topup_amount, delivery_date, vendors(name)')
+      .select('vendor_id, agreement_id, employee_id, subtotal, benefit_applied, topup_amount, delivery_date, status, vendors(name)')
       .eq('company_id', companyId)
-      .neq('status', 'cancelled')
       .gte('delivery_date', from)
       .lte('delivery_date', to)
       .limit(20000)
     if (error) throw new Error(error.message)
-    const rows = (data ?? []) as unknown as Row[]
+    // CF-118: cancelled orders never count in money; counted per invoice instead.
+    const all = (data ?? []) as unknown as Row[]
+    const { live: rows } = splitCancelled(all)
+    const cancelledByKey = new Map<string, number>()
+    for (const r of all) {
+      if (!isCancelled(r) || !r.delivery_date) continue
+      const k = `${r.vendor_id ?? 'none'}::${r.delivery_date.slice(0, 7)}`
+      cancelledByKey.set(k, (cancelledByKey.get(k) ?? 0) + 1)
+    }
 
     // Deal per vendor for this company (orders without agreement_id fall back to it).
     const { data: ags } = await sb.from('matchmaking_agreements')
@@ -102,6 +111,7 @@ export default async (req: Request, _ctx: Context) => {
         vendor_name: b.vendor_name,
         month: b.month,
         orders: b.orders.length,
+        cancelled_count: cancelledByKey.get(`${b.vendor_id ?? 'none'}::${b.month}`) ?? 0,
         gross: b.gross,
         extra: b.extra,
         benefit: inv.benefit,              // legacy alias (= gross benefit)
@@ -119,6 +129,7 @@ export default async (req: Request, _ctx: Context) => {
     const totals = invoices.reduce(
       (acc, b) => ({
         orders: acc.orders + b.orders,
+        cancelled_count: acc.cancelled_count + b.cancelled_count,
         gross: acc.gross + b.gross,
         benefit: acc.benefit + b.benefit_gross,
         benefit_gross: acc.benefit_gross + b.benefit_gross,
@@ -128,8 +139,11 @@ export default async (req: Request, _ctx: Context) => {
         billed: acc.billed + b.billed,
         extra: acc.extra + b.extra,
       }),
-      { orders: 0, gross: 0, benefit: 0, benefit_gross: 0, discount_cents: 0, benefit_net: 0, minimum_topup: 0, billed: 0, extra: 0 },
+      { orders: 0, cancelled_count: 0, gross: 0, benefit: 0, benefit_gross: 0, discount_cents: 0, benefit_net: 0, minimum_topup: 0, billed: 0, extra: 0 },
     )
+
+    // All cancelled orders in the period, incl. months with no live order.
+    totals.cancelled_count = [...cancelledByKey.values()].reduce((a, n) => a + n, 0)
 
     return ok({ period: { from, to }, totals, invoices })
   } catch (e) {

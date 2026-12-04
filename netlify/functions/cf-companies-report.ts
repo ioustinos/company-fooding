@@ -11,6 +11,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { splitCancelled } from './_shared/orders'
 
 export default async (req: Request, _ctx: Context) => {
   if (req.method !== 'GET') return methodNotAllowed(['GET'])
@@ -40,7 +41,8 @@ export default async (req: Request, _ctx: Context) => {
           .order('applied_at', { ascending: false }).limit(200),
       ])
       const ordersAll = (ordersR.data ?? []) as Array<{ subtotal: number; benefit_applied: number; topup_amount: number; delivery_date: string | null; status: string }>
-      const orders = ordersAll.filter((o) => o.status !== 'cancelled')
+      // CF-118: cancelled orders never count in money; counted separately.
+      const { live: orders, cancelled_count } = splitCancelled(ordersAll)
       const totals = orders.reduce((a, o) => ({
         orders: a.orders + 1,
         gross: a.gross + o.subtotal,
@@ -59,6 +61,7 @@ export default async (req: Request, _ctx: Context) => {
         employees_active: empsR.count ?? 0,
         benefits_active: bensR.count ?? 0,
         orders: totals.orders,
+        cancelled_count,
         gross: totals.gross,
         benefit: totals.benefit,
         extra: totals.extra,

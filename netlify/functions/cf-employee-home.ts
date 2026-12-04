@@ -19,6 +19,7 @@ import type { Context } from '@netlify/functions'
 import { ok, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { splitCancelled } from './_shared/orders'
 
 type Cadence = 'daily' | 'weekly' | 'monthly' | 'one_time'
 
@@ -101,13 +102,14 @@ export default async (req: Request, _ctx: Context) => {
       const w = cycleWindow(cadence, b.valid_from, b.valid_to)
       // Sum benefit_applied for this employee within the cycle window
       let q = sb.from('orders')
-        .select('benefit_applied')
+        .select('benefit_applied, status')
         .eq('employee_id', caller.employeeId)
-        .neq('status', 'cancelled')
         .gte('delivery_date', w.from)
       if (w.to) q = q.lt('delivery_date', w.to)
       const { data: cycleOrders } = await q
-      const used = (cycleOrders ?? []).reduce((acc: number, o: { benefit_applied: number }) => acc + (o.benefit_applied ?? 0), 0)
+      // CF-118: cancelled orders never count in money.
+      const { live: cycleLive, cancelled_count } = splitCancelled((cycleOrders ?? []) as Array<{ benefit_applied: number; status: string | null }>)
+      const used = cycleLive.reduce((acc, o) => acc + (o.benefit_applied ?? 0), 0)
       const credit = b.credit_amount
       const remaining = Math.max(0, credit - used)
       out.push({
@@ -119,7 +121,7 @@ export default async (req: Request, _ctx: Context) => {
           credit_amount: credit, cadence, daily_cap: rule?.daily_cap ?? null,
           valid_from: b.valid_from, valid_to: b.valid_to,
         },
-        cycle: { from: w.from, to: w.to, used, remaining, percent: credit > 0 ? Math.min(100, Math.round((used / credit) * 100)) : 0 },
+        cycle: { from: w.from, to: w.to, used, remaining, percent: credit > 0 ? Math.min(100, Math.round((used / credit) * 100)) : 0, cancelled_count },
       })
     }
 
