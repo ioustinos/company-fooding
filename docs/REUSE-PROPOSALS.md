@@ -80,6 +80,7 @@ read the code at the line) or **read** (a scanner read the code; QA did not re-c
 | **C26** | Decision: unshipped tables and columns (D6) — `invoices`, `benefit_ledger`, `order_benefit_uses`, `company_calendar`, `blackout_dates`, allowed/blocked vendors and tags. | Are these still on the roadmap? If not, QA proposes one clean-up migration. | OPEN |
 | **C27** | Decision: forecast page — which copy is edited, root `CF_FORECAST_SIMULATOR.html` or `public/forecast.html`? | Keep one. QA recommends `public/forecast.html` (the one the site serves). | OPEN |
 | **C28** | Decision: `vite build` does not typecheck (deliberate per CLAUDE.md). C2 reached production that way. | QA recommends `npm run typecheck` as a required step before In Review (lanes already run it; QA checks it), not inside the Netlify build. No change to the build. | OPEN |
+| **C29** | Dates built at local midnight, then labelled with `toISOString()` (UTC): `CompanyDashboard.tsx:22-26` `buildSeries`, `cf-employee-home.ts:27` `cycleWindow`. In Athens (UTC+2) the result is the previous date. **Verified** 2026-12-04 in the browser: KPI 10,00 €, chart 0,00 € for 30 Nov–3 Dec. | The dashboard chart labels every day one day early, and today's orders are missing from it. Between 00:00 and 02:00, an employee's daily benefit counts against yesterday. Fix with P1 (one `isoDate()` in Athens time). | OPEN |
 
 ## D · Detail for the developers
 
