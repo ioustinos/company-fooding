@@ -22,6 +22,9 @@
 //   5. Upsert orders ON CONFLICT (source, external_order_id) DO UPDATE — in chunks of 200.
 //   6. Replace order_items only for orders whose payload carried items.
 //   Shops are processed in parallel.
+//
+// The webhook (cf-gonnaorder-webhook) writes through the same path:
+// loadSyncContext() + upsertGoOrders() (CF-116) — one write path for orders.
 
 import { supabaseAdmin } from './supabaseAdmin'
 import { listOrders, type GoOrder } from './gonnaorder'
@@ -76,7 +79,70 @@ export async function runSync(args: {
     }
   }
 
-  // 2. Pre-load employees (code/email → employee) + active agreements (company×vendor → agreement).
+  // 2. Pre-load everything the per-order mapping needs.
+  const ctx = await loadSyncContext(sb)
+
+  // 3. Per-shop fetch + map + upsert.
+  const summary: SyncSummary = {
+    dryRun: args.dryRun, since: sinceIso, shops: [],
+    totals: { fetched: 0, matched: 0, unmatched: 0, inserted: 0, updated: 0 },
+  }
+
+  // Shops run in parallel and each shop writes in batches. The old loop did
+  // 2 sequential DB round-trips per order across all shops in series (~1,200
+  // calls per run), and the scheduled run was being cut off inside the first
+  // shop (5677) — later shops (5909, 7085) stopped syncing after 2026-10-01
+  // 22:15 UTC.
+  const results = await Promise.all(shopIds.map(async (shopId) => {
+    const shopOut = {
+      shopId, fetched: 0, matched: 0, unmatched: 0, inserted: 0, updated: 0,
+      error: undefined as string | undefined,
+    }
+    try {
+      const raw = await listOrders({ storeId: shopId, since: args.since })
+      const deduped = dedupGoOrders(raw)
+      shopOut.fetched = deduped.length
+      const r = await upsertGoOrders(sb, ctx, shopId, deduped, { dryRun: args.dryRun })
+      shopOut.matched = r.matched
+      shopOut.unmatched = r.unmatched
+      shopOut.inserted = r.written
+    } catch (e) {
+      shopOut.error = e instanceof Error ? e.message : String(e)
+    }
+    return shopOut
+  }))
+
+  for (const shopOut of results) {
+    summary.shops.push(shopOut)
+    summary.totals.fetched   += shopOut.fetched
+    summary.totals.matched   += shopOut.matched
+    summary.totals.unmatched += shopOut.unmatched
+    summary.totals.inserted  += shopOut.inserted
+    summary.totals.updated   += shopOut.updated
+  }
+
+  return summary
+}
+
+// ── shared context + write path (sync and webhook) ──────────────────────────
+
+type AgRow = { id: string; company_id: string; vendor_id: string }
+
+export type SyncContext = {
+  vendorId: string
+  empLookup: EmployeeLookup
+  agByCompanyVendor: Map<string, AgRow>
+  // Single-tenant store → its one active agreement (no-voucher fallback).
+  singleTenantAgByShop: Map<string, AgRow>
+  splitter: BillingSplitter
+}
+
+/**
+ * Load everything the order mapping needs: employee lookup (code/email),
+ * active agreements by company×vendor, the single-tenant store map, the one
+ * active vendor and the billing splitter. Throws on any read error.
+ */
+export async function loadSyncContext(sb: ReturnType<typeof supabaseAdmin>): Promise<SyncContext> {
   const { data: employees, error: empErr } = await sb
     .from('employees')
     .select('id, company_id, default_office_id, external_ref, email')
@@ -96,7 +162,6 @@ export async function runSync(args: {
     (assignCodes ?? []) as Array<{ employee_id: string; gonnaorder_voucher_code: string }>,
   )
 
-  type AgRow = { id: string; company_id: string; vendor_id: string }
   const { data: agreements, error: agErr } = await sb
     .from('matchmaking_agreements')
     .select('id, company_id, vendor_id')
@@ -155,50 +220,31 @@ export async function runSync(args: {
   // Splits GO's combined discount into company benefit / vendor loyalty / vendor discount.
   const splitter = await loadBillingSplitter(sb)
 
-  // 3. Per-shop fetch + map + upsert.
-  const summary: SyncSummary = {
-    dryRun: args.dryRun, since: sinceIso, shops: [],
-    totals: { fetched: 0, matched: 0, unmatched: 0, inserted: 0, updated: 0 },
-  }
+  return { vendorId, empLookup, agByCompanyVendor, singleTenantAgByShop, splitter }
+}
 
-  // Shops run in parallel and each shop writes in batches. The old loop did
-  // 2 sequential DB round-trips per order across all shops in series (~1,200
-  // calls per run), and the scheduled run was being cut off inside the first
-  // shop (5677) — later shops (5909, 7085) stopped syncing after 2026-10-01
-  // 22:15 UTC.
-  const results = await Promise.all(shopIds.map(async (shopId) => {
-    const shopOut = {
-      shopId, fetched: 0, matched: 0, unmatched: 0, inserted: 0, updated: 0,
-      error: undefined as string | undefined,
-    }
-    try {
-      const raw = await listOrders({ storeId: shopId, since: args.since })
-      const deduped = dedupGoOrders(raw)
-      shopOut.fetched = deduped.length
-      const r = await applyShopOrders({
-        sb, orders: deduped, shopId, vendorId, empLookup, agByCompanyVendor, splitter,
-        singleTenantAg: singleTenantAgByShop.get(shopId) ?? null,
-        dryRun: args.dryRun,
-      })
-      shopOut.matched = r.matched
-      shopOut.unmatched = r.unmatched
-      shopOut.inserted = r.written
-    } catch (e) {
-      shopOut.error = e instanceof Error ? e.message : String(e)
-    }
-    return shopOut
-  }))
-
-  for (const shopOut of results) {
-    summary.shops.push(shopOut)
-    summary.totals.fetched   += shopOut.fetched
-    summary.totals.matched   += shopOut.matched
-    summary.totals.unmatched += shopOut.unmatched
-    summary.totals.inserted  += shopOut.inserted
-    summary.totals.updated   += shopOut.updated
-  }
-
-  return summary
+/**
+ * Map + upsert GO orders for one store (ON CONFLICT (source, external_order_id)).
+ * Throws on any write error. `items: false` leaves order_items untouched
+ * (the webhook uses it so two events for one order cannot race on items).
+ */
+export async function upsertGoOrders(
+  sb: ReturnType<typeof supabaseAdmin>,
+  ctx: SyncContext,
+  shopId: string,
+  orders: GoOrder[],
+  opts: { dryRun?: boolean; items?: boolean } = {},
+): Promise<{ matched: number; unmatched: number; written: number }> {
+  return applyShopOrders({
+    sb, orders, shopId,
+    vendorId: ctx.vendorId,
+    empLookup: ctx.empLookup,
+    agByCompanyVendor: ctx.agByCompanyVendor,
+    splitter: ctx.splitter,
+    singleTenantAg: ctx.singleTenantAgByShop.get(shopId) ?? null,
+    dryRun: opts.dryRun ?? false,
+    writeItems: opts.items ?? true,
+  })
 }
 
 const UPSERT_CHUNK = 200
@@ -215,8 +261,9 @@ async function applyShopOrders(args: {
   // null for multi-tenant shops — those stay orphan since we can't disambiguate.
   singleTenantAg: { id: string; company_id: string; vendor_id: string } | null
   dryRun: boolean
+  writeItems: boolean
 }): Promise<{ matched: number; unmatched: number; written: number }> {
-  const { sb, orders, shopId, vendorId, empLookup, agByCompanyVendor, splitter, singleTenantAg, dryRun } = args
+  const { sb, orders, shopId, vendorId, empLookup, agByCompanyVendor, splitter, singleTenantAg, dryRun, writeItems } = args
 
   const rows: Array<Record<string, unknown>> = []
   const itemsByExtId = new Map<string, ReturnType<typeof parseOrder>['items']>()
@@ -281,7 +328,7 @@ async function applyShopOrders(args: {
       placed_at: order.placed_at,
       raw_payload: order.raw_payload,
     })
-    if (items.length) itemsByExtId.set(order.external_order_id, items)
+    if (writeItems && items.length) itemsByExtId.set(order.external_order_id, items)
   }
 
   if (dryRun) return { matched, unmatched, written: 0 }
