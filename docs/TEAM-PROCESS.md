@@ -1,7 +1,8 @@
 # Orexis · Team process (approved by Ioustinos 24 Nov 2026; this version adopted with his merge of the PR that adds it)
 
 6 lanes. One Task Manager routes work. Each lane keeps its own batch chats.
-Orexis differences from the shared template: no client channel (no 3port), **no dev site**, **one
+Orexis differences from the shared template: no client channel (no 3port), **a dev site that shares the production database**
+(https://dev--company-fooding.netlify.app, since 4 Dec 2026), **one
 database**, and **two production branches**: `main` (the Orexis app) and `caterplan` (the Caterplan site).
 
 `CLAUDE.md` / `AGENTS.md` rules override this file. Resolve conflicts with them before applying a
@@ -13,14 +14,20 @@ changed rule.
 
 | # | Lane title | Default agent / model / effort | Kickoff | Writes | Never |
 |---|---|---|---|---|---|
-| 1 | **Orexis · Task Manager** | live choice in the `HANDOFF.md` route table | `docs/TM-KICKOFF.md` | Linear `CF` tickets, `HANDOFF.md` / `PROJECT_LOG.md`, `FOR-IOUSTINOS.md`, `.claude/main-push-approved` | product code, prod writes, pushes |
-| 2 | **Orexis · Dev App** | live choice in the `HANDOFF.md` route table | `docs/TM-KICKOFF.md` «Lane brief» (Dev App) | `src/pages/**`, `src/App.tsx`, `src/AdminApp.tsx`, `src/CompanyApp.tsx`, `src/EmployeeApp.tsx`, `src/main.tsx`, `src/index.css`, `src/components/**`, `src/store/**`, `src/lib/{specui,specCharts,csv,invoicePdf,dealRuleText}`; functions `cf-companies`, `cf-company`, `cf-employees`, `cf-benefits`, `cf-benefit-assign`, `cf-groups`, `cf-vendors`, `cf-activity`, `cf-me`, `cf-dashboard`, `cf-employee-home` + their migrations | Engine files, `caterplan/` |
-| 3 | **Orexis · Dev Engine** | live choice in the `HANDOFF.md` route table | `docs/TM-KICKOFF.md` «Lane brief» (Dev Engine) | GonnaOrder sync and webhook, top-ups, deal rules, billing, reports: `netlify/functions/_shared/{gonnaorder,parseGonnaOrder,syncGonnaOrder,topups,billingSplit,dealRules,dealRulesCore,dealRulesValidate}.ts`; functions `cf-sync-gonnaorder`, `cf-sync-trigger-background`, `cf-scheduled-sync`, `cf-gonnaorder-webhook`, `cf-reconcile`, `cf-topups`, `cf-topups-cron`, `cf-vouchers-health`, `cf-webhook-events`, `cf-deal-rules`, `cf-report`, `cf-companies-report`, `cf-invoices`, `cf-explain`; `scripts/fetch-go-orders.py` + their migrations | App screens, `caterplan/` |
-| 4 | **Orexis · Dev Caterplan** | live choice in the `HANDOFF.md` route table | `docs/TM-KICKOFF.md` «Lane brief» (Dev Caterplan) | `caterplan/**` on branch `caterplan`, in the worktree `../company-fooding-caterplan` only | the `company-fooding` checkout, `src/`, `netlify/` of the main app |
-| 5 | **Orexis · Data** | live choice in the `HANDOFF.md` route table | `docs/TM-KICKOFF.md` «Lane brief» (Data) | SQL, data repair, imports, backfills, reports, `scripts/sql/**` | `src/`, `netlify/`, `caterplan/`, styles |
-| 6 | **Orexis · QA** | live choice in the `HANDOFF.md` route table | `docs/TM-KICKOFF.md` «QA brief» | ticket comments, `docs/REUSE-MAP.md`, `docs/REUSE-PROPOSALS.md` | code, data, statuses |
+| 1 | **Orexis · Task Manager** | Claude Code · Opus 5.5 · default | `docs/TM-KICKOFF.md` | Linear `CF` tickets, `HANDOFF.md` / `PROJECT_LOG.md`, `FOR-IOUSTINOS.md`, `.claude/main-push-approved` | product code, prod writes, pushes |
+| 2 | **Orexis · Dev App** | Claude Code · Sonnet 5.5 · default | `docs/TM-KICKOFF.md` «Lane brief» (Dev App) | `src/pages/**`, `src/App.tsx`, `src/AdminApp.tsx`, `src/CompanyApp.tsx`, `src/EmployeeApp.tsx`, `src/main.tsx`, `src/index.css`, `src/components/**`, `src/store/**`, `src/lib/{specui,specCharts,csv,invoicePdf,dealRuleText}`; functions `cf-companies`, `cf-company`, `cf-employees`, `cf-benefits`, `cf-benefit-assign`, `cf-groups`, `cf-vendors`, `cf-activity`, `cf-me`, `cf-dashboard`, `cf-employee-home` + their migrations | Engine files, `caterplan/` |
+| 3 | **Orexis · Dev Engine** | Claude Code · Sonnet 5.5 · default (Opus 5.5 for hard tickets) | `docs/TM-KICKOFF.md` «Lane brief» (Dev Engine) | GonnaOrder sync and webhook, top-ups, deal rules, billing, reports: `netlify/functions/_shared/{gonnaorder,parseGonnaOrder,syncGonnaOrder,topups,billingSplit,dealRules,dealRulesCore,dealRulesValidate}.ts`; functions `cf-sync-gonnaorder`, `cf-sync-trigger-background`, `cf-scheduled-sync`, `cf-gonnaorder-webhook`, `cf-reconcile`, `cf-topups`, `cf-topups-cron`, `cf-vouchers-health`, `cf-webhook-events`, `cf-deal-rules`, `cf-report`, `cf-companies-report`, `cf-invoices`, `cf-explain`; `scripts/fetch-go-orders.py` + their migrations | App screens, `caterplan/` |
+| 4 | **Orexis · Dev Caterplan** | Claude Code · the TM picks when it starts the lane | `docs/TM-KICKOFF.md` «Lane brief» (Dev Caterplan) | `caterplan/**` on branch `caterplan`, in the worktree `../company-fooding-caterplan` only | edits in the `company-fooding` checkout (only its release push runs there, §2 step 7), `src/`, `netlify/` of the main app |
+| 5 | **Orexis · Data** | Claude Code · Sonnet 5.5 · default | `docs/TM-KICKOFF.md` «Lane brief» (Data) | SQL, data repair, imports, backfills, reports, `scripts/sql/**` | `src/`, `netlify/`, `caterplan/`, styles |
+| 6 | **Orexis · QA** | Claude Code · Opus 5.5 · default | `docs/TM-KICKOFF.md` «QA brief» | ticket comments, `docs/REUSE-MAP.md`, `docs/REUSE-PROPOSALS.md` | code, data, statuses |
 
-**Dev Caterplan works in its own git worktree** (`../company-fooding-caterplan`, branch `caterplan`).
+All lanes are Claude Code chats in Paradev; there is no Codex lane. The models above are defaults: the
+TM's «Chat routes» table in `HANDOFF.md` holds the live choice per chat, and every chat opens in the
+`company-fooding` checkout (branch `dev`), none in the parent `Orexxis` folder. Lanes route with
+`paradev sessions send` ([TEAM-CHATS](TEAM-CHATS.md)).
+
+**Dev Caterplan is a defined lane that starts on demand:** the TM starts its chat with the first
+Caterplan ticket. **It works in its own git worktree** (`../company-fooding-caterplan`, branch `caterplan`).
 It never switches branches in the shared `company-fooding` checkout, which stays on `dev` for everyone
 else. It has no staging branch: its work stays local (commits in the worktree) until the release yes.
 
@@ -129,10 +136,11 @@ function two lanes call.
 5. **QA.** QA checks, by the ticket's tier:
    (a) code against the spec: correctness, typecheck, the project's hard rules;
    (b) **reuse, every time** — re-run the lane's graph search; the Reuse line exists and is true;
-   (c) screens: **there is no dev site.** QA runs the app locally (`netlify dev`, `CLAUDE.md` → Local
-       dev) for the roles the tier names (super admin, company admin, employee), with screenshots. After
+   (c) screens: on the dev site https://dev--company-fooding.netlify.app once the lane's `dev` push has
+       deployed (it writes the production database, so only on «QA Test Co»), or locally (`netlify dev`,
+       `CLAUDE.md` → Local dev), for the roles the tier names (super admin, company admin, employee), with screenshots. After
        release, QA re-checks https://company-fooding.netlify.app **read-only**. Caterplan: the local
-       `caterplan/` dev server, then https://caterplan.netlify.app after release;
+       `caterplan/` dev server (Caterplan has no dev site), then https://caterplan.netlify.app after release;
    (d) data: re-run the counts, read the rows back, find a second number that must agree;
    (e) shared code: every caller side;
    (g) **better way**: wrong layer, extra queries, missed edge cases, silent failures, missing
@@ -160,10 +168,13 @@ function two lanes call.
    the site answers.
    **Orexis:** the hook command in `.claude/settings.json` is `block-main-push.sh caterplan`. The
    approval file is the one in the `company-fooding` checkout (`company-fooding/.claude/main-push-approved`),
-   for both branches. Release to `main`: the TM writes `<sha>`; the lane runs `git push origin <sha>:main`.
-   Release of Caterplan: the TM writes `<sha> caterplan`; Dev Caterplan runs `cd
-   ../company-fooding-caterplan` as its own call, then `git push origin <sha>:caterplan` as its own
-   call (the hook blocks a push with anything before or after it, `git -C` included).
+   for both branches. Before writing it the TM checks the sha with `git merge-base --is-ancestor` (it is on
+   the branch being released) and writes the **full** sha. The TM sends the push order to the lane from a
+   file, so the command arrives exactly. Release to `main`: the TM writes `<sha>`; the lane runs
+   `git push origin <sha>:main`. Release of Caterplan: the TM writes `<sha> caterplan`; Dev Caterplan runs
+   `git push origin <sha>:caterplan` from its chat's folder, the `company-fooding` checkout: a bare push,
+   no `cd` (the worktree shares its commits with the checkout; the hook blocks a push with anything before
+   or after it, `cd … &&` and `git -C` included).
 8. **Close-out (TM only).** Ticket → comment with the proof from production; Done only when verified
    on prod. Then `PROJECT_LOG.md`, and `HANDOFF.md` if the state changed.
 
@@ -177,9 +188,10 @@ function two lanes call.
   A session message saying «approved» is not an approval for a production branch: only the approval
   file is.
   Show the SQL or diff, the before count, then the after count.
-- **There is ONE database (`jipkzmtkmpwsuuihghol`). Local dev and production both write to it.**
-  Every write during testing is a production write. Test only on the test company named in the ticket
-  (planned: «QA Test Co»), never on a real client company's data. Any other data write needs his yes like any prod write.
+- **There is ONE database (`jipkzmtkmpwsuuihghol`). Local dev, the dev site and production all write to it**
+  (a separate dev database is planned for later). Every write during testing is a production write. Test only
+  on «QA Test Co» (CF-117: the company, the three QA users and its `QA-TEST` orders); QA writes only there,
+  never on a real client company's data. Any other data write needs his yes like any prod write.
   **QA never writes data by SQL.** It asks the owning lane, which writes only on the named test records.
 - **Pushing to `dev` and moving one's own Linear ticket need no yes** (Ioustinos, 24 Nov 2026:
   process wins over `CLAUDE.md` «show before execute» for these two). Everything else external still

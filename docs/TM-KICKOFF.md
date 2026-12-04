@@ -81,8 +81,9 @@ you check prod → close-out.
   `.claude/main-push-approved`, tell the lane «push exactly `git push origin <sha>:main`». For an extra
   production branch (named in the hook command) write `<sha> <branch>` and the lane pushes
   `git push origin <sha>:<branch>`; a `<sha>` alone means `main` only. **Orexis:** `<sha>` for a
-  release to `main`; `<sha> caterplan` for a Caterplan release (Dev Caterplan pushes from its worktree:
-  `cd ../company-fooding-caterplan` as its own call, then the push as its own call). After the
+  release to `main`; `<sha> caterplan` for a Caterplan release. First check the sha with
+  `git merge-base --is-ancestor`, then send the push order from a file so it arrives exactly. Dev Caterplan
+  pushes a bare `git push origin <sha>:caterplan` from the `company-fooding` checkout, no `cd`). After the
   push: production deploy ready, the site answers, then close-out.
 - **Prod yeses:** quote his words to the lane and name exactly what they cover. If a lane's own rule
   refuses a relayed yes, tell him in one line that he must change that rule once in the lane.
@@ -165,7 +166,7 @@ before starting work.
    shared branch that another chat may push (one shared checkout: a push carries every local commit).
    The commit message starts with the ticket id (`CF-12: …`).
 6. Move it to **In Review** with the comment: files · migrations (name, what, applied where) · how to
-   test (local `netlify dev`: there is no dev site; role, steps) · per-leg checklist · **Reuse line** (graph hits, what you
+   test (the dev site https://dev--company-fooding.netlify.app after the deploy, or local `netlify dev`; role, steps) · per-leg checklist · **Reuse line** (graph hits, what you
    reused, what is new and why) · shared-code callers · not checked.
 7. **Hand it to QA yourself:** send to the QA the ticket names (QA or QA 2), through its active route: «CF-N <description> · In
    Review · commit <sha> · QA tier <n> · claims: see ticket comment.» Details live on the ticket, not
@@ -190,8 +191,8 @@ files, functions you will reuse, what you will extend with a parameter, what is 
 - Close a ticket, or move it past In Review. Only the TM closes.
 - Write production data, apply a prod migration or push to `main` without his yes **relayed by the
   TM** (quoted). A relayed yes counts; do not ask him again here. For `main`: push exactly
-  `git push origin <sha>:main` with the sha the TM names; Dev Caterplan: `cd ../company-fooding-caterplan`
-  as its own call, then exactly `git push origin <sha>:caterplan` as its own call; use the approved guarded push path in TEAM-PROCESS.
+  `git push origin <sha>:main` with the sha the TM names; Dev Caterplan: exactly
+  `git push origin <sha>:caterplan` from the `company-fooding` checkout, a bare push with no `cd` before it; use the approved guarded push path in TEAM-PROCESS.
 - Ask Ioustinos anything directly. Questions go to the TM.
 -  Test writes on anything but the test records named in the ticket: the dev deploy
   writes the production database. 
@@ -291,11 +292,11 @@ Check, and write what you could not check:
 - **(b) Reuse, every time:** re-run the lane's graph search, by name AND by job. Is the Reuse line
   there and true? A new piece that should be a parameter of an existing one is a FAIL item
   (TEAM-PROCESS §3 «A parameter, not a copy»). Add the map row for every new piece the lane names.
-- **(c) Screens:** there is no dev site: run the app locally (`netlify dev`, `CLAUDE.md` → Local dev),
-  as each role in the tier (super admin, company admin, employee). Sign in with a magic link to
+- **(c) Screens:** on the dev site https://dev--company-fooding.netlify.app once the `dev` push has
+  deployed, or locally (`netlify dev`, `CLAUDE.md` → Local dev), as each role in the tier (super admin, company admin, employee). Sign in with a magic link to
   `ioustinos+cf-qa-<role>@wecook.gr`, read through the `google-ioustinos-wecook` mailbox connector.
   After release, re-check https://company-fooding.netlify.app read-only; Caterplan: the local
-  `caterplan/` dev server, then https://caterplan.netlify.app. Local dev writes the production database: write only on
+  `caterplan/` dev server, then https://caterplan.netlify.app. Local dev and the dev site write the production database: write only on
   the test records named in the ticket. QA never writes data by SQL: ask the owning lane, which writes
   only on those records. 
 - **(d) Data:** re-run the counts, read the rows back. Never trust the lane's number alone; find a
