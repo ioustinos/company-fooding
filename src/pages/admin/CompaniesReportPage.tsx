@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, Btn, KPI, Pill, moneyFull } from '../../lib/specui'
+import { Icon, Btn, KPI, Pill, moneyFull, CancelledCount, CancelledNote } from '../../lib/specui'
 import { SpendChart } from '../../lib/specCharts'
 import { downloadCsv } from '../../lib/csv'
 
 type Row = {
   company_id: string; name: string; status: string
   employees_active: number; benefits_active: number
-  orders: number; gross: number; benefit: number; extra: number
+  orders: number; gross: number; benefit: number; extra: number; cancelled_count?: number
   benefit_pct: number
   last_order_at: string | null; last_topup_at: string | null
   topup_failed: number
@@ -47,7 +47,8 @@ export default function CompaniesReportPage() {
     orders: a.orders + r.orders, gross: a.gross + r.gross,
     benefit: a.benefit + r.benefit, extra: a.extra + r.extra,
     employees: a.employees + r.employees_active,
-  }), { orders: 0, gross: 0, benefit: 0, extra: 0, employees: 0 })
+    cancelled: a.cancelled + (r.cancelled_count ?? 0),
+  }), { orders: 0, gross: 0, benefit: 0, extra: 0, employees: 0, cancelled: 0 })
   const benefitShare = totals.gross > 0 ? Math.round((totals.benefit / totals.gross) * 100) : 0
 
   // tiny "share of total spend" stacked bar chart per company
@@ -83,10 +84,12 @@ export default function CompaniesReportPage() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <KPI label={L('Εταιρείες', 'Companies')} value={rows.length} tone="brand" icon="office" />
         <KPI label={L('Ενεργοί υπάλληλοι', 'Active employees')} value={totals.employees} tone="success" icon="users" />
-        <KPI label={L('Παραγγελίες', 'Orders')} value={totals.orders} tone="warn" icon="shop" />
+        <KPI label={L('Παραγγελίες', 'Orders')} value={totals.orders} tone="warn" icon="shop"
+          sub={<CancelledCount count={totals.cancelled} lang={lang} />} />
         <KPI label={L('Συνολική δαπάνη', 'Total spend')} value={moneyFull(totals.gross, lang)} tone="accent" icon="wallet" sub={`${from} → ${to}`} />
         <KPI label={L('Παροχή', 'Benefit')} value={moneyFull(totals.benefit, lang)} tone="success" icon="chart" sub={`${benefitShare}%`} />
       </div>
+      <CancelledNote count={totals.cancelled} lang={lang} />
 
       {rows.length > 0 && (
         <div className="bg-surface border border-line rounded-md shadow-sm p-5">
@@ -125,7 +128,7 @@ export default function CompaniesReportPage() {
                 <td className="px-4 py-2.5"><Pill tone={r.status === 'active' ? 'success' : 'neutral'}>{r.status}</Pill></td>
                 <td className="px-4 py-2.5 text-right num">{r.employees_active}</td>
                 <td className="px-4 py-2.5 text-right num text-ink-soft">{r.benefits_active}</td>
-                <td className="px-4 py-2.5 text-right num">{r.orders}</td>
+                <td className="px-4 py-2.5 text-right num">{r.orders}{(r.cancelled_count ?? 0) > 0 && <CancelledCount count={r.cancelled_count} lang={lang} className="block text-[11px]" />}</td>
                 <td className="px-4 py-2.5 text-right num">{moneyFull(r.gross, lang)}</td>
                 <td className="px-4 py-2.5 text-right num text-brand">{moneyFull(r.benefit, lang)}</td>
                 <td className="px-4 py-2.5 text-right num">{r.benefit_pct}%</td>

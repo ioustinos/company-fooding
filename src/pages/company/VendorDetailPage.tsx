@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, KPI, Pill, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
+import { Icon, KPI, Pill, moneyFull, ErrorBanner, friendlyError, CancelledCount, CancelledNote } from '../../lib/specui'
 import DealTerms from './DealTerms'
 
 type Vendor = { id: string; name: string; legal_name: string | null; tags: string[] | null }
@@ -15,7 +15,7 @@ type Agreement = {
   agreement_offices: Window[] | null
   agreement_shops: Shop[] | null
 }
-type Order = { id: string; delivery_date: string | null; subtotal: number; benefit_applied: number; topup_amount: number; employees: { display_name: string | null; external_ref: string | null } | null }
+type Order = { id: string; status?: string | null; delivery_date: string | null; subtotal: number; benefit_applied: number; topup_amount: number; employees: { display_name: string | null; external_ref: string | null } | null }
 type TopEmp = { name: string; orders: number; gross: number }
 
 export default function VendorDetailPage() {
@@ -26,7 +26,7 @@ export default function VendorDetailPage() {
   const token = session?.access_token
 
   const [agreement, setAgreement] = useState<Agreement | null>(null)
-  const [totals, setTotals] = useState<{ orders: number; gross: number; benefit: number; employees: number } | null>(null)
+  const [totals, setTotals] = useState<{ orders: number; gross: number; benefit: number; employees: number; cancelled_count?: number } | null>(null)
   const [topEmployees, setTopEmployees] = useState<TopEmp[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -78,13 +78,15 @@ export default function VendorDetailPage() {
 
       {totals && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KPI label={L('Παραγγελίες (90 ημ)', 'Orders (90d)')} value={totals.orders} tone="warn" icon="shop" />
+          <KPI label={L('Παραγγελίες (90 ημ)', 'Orders (90d)')} value={totals.orders} tone="warn" icon="shop"
+            sub={<CancelledCount count={totals.cancelled_count} lang={lang} />} />
           <KPI label={L('Δαπάνη (90 ημ)', 'Spend (90d)')} value={moneyFull(totals.gross, lang)} tone="accent" icon="wallet" />
           <KPI label={L('Παροχή', 'Benefit')} value={moneyFull(totals.benefit, lang)} tone="success" icon="chart"
             sub={totals.gross > 0 ? `${Math.round(totals.benefit / totals.gross * 100)}%` : '0%'} />
           <KPI label={L('Ενεργοί χρήστες', 'Active users')} value={totals.employees} tone="brand" icon="users" />
         </div>
       )}
+      <CancelledNote count={totals?.cancelled_count} lang={lang} />
 
       <div className="grid lg:grid-cols-[2fr_1fr] gap-4">
         <div className="bg-surface border border-line rounded-md shadow-sm">
@@ -146,8 +148,8 @@ export default function VendorDetailPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-brand-soft/20">
-                  <td className="px-4 py-2 font-mono text-[12px]">{o.delivery_date ?? '—'}</td>
+                <tr key={o.id} className={`hover:bg-brand-soft/20 ${o.status === 'cancelled' ? 'opacity-60 line-through' : ''}`}>
+                  <td className="px-4 py-2 font-mono text-[12px]">{o.delivery_date ?? '—'}{o.status === 'cancelled' && <span className="ml-2 no-underline inline-block"><Pill tone="danger">{L('Ακυρωμένη', 'Cancelled')}</Pill></span>}</td>
                   <td className="px-4 py-2 truncate">{o.employees?.display_name ?? o.employees?.external_ref ?? '—'}</td>
                   <td className="px-4 py-2 text-right num">{moneyFull(o.subtotal, lang)}</td>
                   <td className="px-4 py-2 text-right num text-brand">{moneyFull(o.benefit_applied, lang)}</td>

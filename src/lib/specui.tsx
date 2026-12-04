@@ -222,6 +222,30 @@ export function Btn({
   )
 }
 
+/* ---------- Cancelled orders (CF-118) ----------
+   Money totals never include cancelled orders; screens show the count next to
+   the total. The count only has orders cancelled AFTER they closed: orders
+   cancelled before close never reach CF (only CLOSED orders sync). */
+export function cancelledHelp(lang: 'el' | 'en' = 'el'): string {
+  return lang === 'el'
+    ? 'Παραγγελίες που ακυρώθηκαν αφού ολοκληρώθηκαν. Δεν μετράνε σε κανένα χρηματικό σύνολο. Όσες ακυρώθηκαν πριν ολοκληρωθούν δεν φτάνουν ποτέ εδώ.'
+    : 'Orders cancelled after they closed. They are not in any money total. Orders cancelled before they closed never reach this system.'
+}
+// Inline «Cancelled: N». Renders nothing if the API sent no count.
+export function CancelledCount({ count, lang = 'el', className = '' }: { count?: number | null; lang?: 'el' | 'en'; className?: string }) {
+  if (typeof count !== 'number') return null
+  return (
+    <span title={cancelledHelp(lang)} className={`${count > 0 ? 'text-danger font-medium' : ''} ${className}`}>
+      {lang === 'el' ? 'Ακυρωμένες' : 'Cancelled'}: <span className="num">{count}</span>
+    </span>
+  )
+}
+// One-line explainer under a screen's totals. Shown only when something is cancelled.
+export function CancelledNote({ count, lang = 'el', extra }: { count?: number | null; lang?: 'el' | 'en'; extra?: string }) {
+  if (!count || count <= 0) return null
+  return <p className="text-[12.5px] text-ink-soft">{cancelledHelp(lang)}{extra ? ` ${extra}` : ''}</p>
+}
+
 /* ---------- KPI ---------- */
 type KpiTone = 'brand' | 'accent' | 'success' | 'warn' | 'danger'
 export function KPI({

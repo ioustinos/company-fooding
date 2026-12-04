@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useCompanyStore } from '../../store/useCompanyStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, Btn, KPI, Pill, InfoTip, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
+import { Icon, Btn, KPI, Pill, InfoTip, moneyFull, ErrorBanner, friendlyError, CancelledCount, CancelledNote } from '../../lib/specui'
 import { downloadInvoicePdf } from '../../lib/invoicePdf'
 
 type Invoice = {
@@ -21,7 +21,7 @@ type Invoice = {
 type Data = {
   period: { from: string; to: string }
   totals: {
-    orders: number; gross: number;
+    orders: number; gross: number; cancelled_count?: number;
     benefit: number; benefit_gross: number; discount_cents: number; benefit_net: number;
     minimum_topup?: number; billed?: number
     extra: number
@@ -142,7 +142,8 @@ export default function InvoicesPage() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KPI label={L('Σύνολο τιμολογίων', 'Invoices')} value={data.invoices.length} tone="brand" icon="file" />
-            <KPI label={L('Δαπάνη', 'Spend')} value={moneyFull(data.totals.gross, lang)} tone="accent" icon="wallet" />
+            <KPI label={L('Δαπάνη', 'Spend')} value={moneyFull(data.totals.gross, lang)} tone="accent" icon="wallet"
+              sub={<CancelledCount count={data.totals.cancelled_count} lang={lang} />} />
             <KPI
               label={
                 <>
@@ -167,6 +168,8 @@ export default function InvoicesPage() {
             />
             <KPI label={L('Από υπαλλήλους', 'Paid by employees')} value={moneyFull(data.totals.extra, lang)} tone="warn" icon="users" sub={L('εκτός παροχής', 'beyond the benefit')} />
           </div>
+          <CancelledNote count={data.totals.cancelled_count} lang={lang}
+            extra={L('Το πλήθος αφορά όλη την περίοδο, και μήνες χωρίς άλλη παραγγελία.', 'The count covers the whole period, including months with no other order.')} />
 
           <div className="flex items-center gap-0.5 bg-bg border border-line rounded p-0.5 w-fit">
             {(['all', 'current', 'open'] as const).map((k) => (

@@ -11,7 +11,7 @@ type Assignment = {
   id: string; benefit_id: string; assigned_at: string; gonnaorder_voucher_code: string | null
   benefits: { name_el: string; name_en: string; credit_amount: number; status: string; benefit_rules?: { topup_cadence: string } | { topup_cadence: string }[] | null } | null
 }
-type Order = { id: string; delivery_date: string | null; subtotal: number; benefit_applied: number; topup_amount: number; vendors: { name: string } | null }
+type Order = { id: string; status?: string | null; delivery_date: string | null; subtotal: number; benefit_applied: number; topup_amount: number; vendors: { name: string } | null }
 
 export default function EmployeeEditPage() {
   const { session } = useAuthStore()
@@ -365,8 +365,8 @@ export default function EmployeeEditPage() {
                         </thead>
                         <tbody className="divide-y divide-line">
                           {orders.map((o) => (
-                            <tr key={o.id}>
-                              <td className="px-3 py-2 font-mono text-[12px]">{o.delivery_date}</td>
+                            <tr key={o.id} className={o.status === 'cancelled' ? 'opacity-60 line-through' : ''}>
+                              <td className="px-3 py-2 font-mono text-[12px]">{o.delivery_date}{o.status === 'cancelled' && <span className="ml-2 no-underline inline-block"><Pill tone="danger">{L('Ακυρωμένη', 'Cancelled')}</Pill></span>}</td>
                               <td className="px-3 py-2 truncate">{o.vendors?.name ?? '—'}</td>
                               <td className="px-3 py-2 text-right num">{moneyFull(o.subtotal, lang)}</td>
                               <td className="px-3 py-2 text-right num text-brand">{moneyFull(o.benefit_applied, lang)}</td>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useCompanyStore } from '../../store/useCompanyStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, Btn, Pill, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
+import { Icon, Btn, Pill, moneyFull, ErrorBanner, friendlyError, CancelledCount, CancelledNote } from '../../lib/specui'
 import { downloadCsv } from '../../lib/csv'
 
 type Employee = {
@@ -11,7 +11,7 @@ type Employee = {
   external_ref: string | null; status: string
   group_id: string | null
   office_label_el: string | null; office_label_en: string | null
-  benefits_count: number; spend: number
+  benefits_count: number; spend: number; cancelled_count?: number
 }
 type Benefit = { id: string; name_el: string; name_en: string; status: string; credit_amount: number }
 
@@ -251,7 +251,7 @@ export default function EmployeesPage() {
                     <td className="px-5 py-3 text-center">
                       <span className={`inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-xs text-[12px] font-semibold num ${e.benefits_count > 0 ? 'bg-brand-soft text-brand' : 'bg-bg text-ink-faint'}`}>{e.benefits_count ?? 0}</span>
                     </td>
-                    <td className={`px-5 py-3 text-right num ${e.spend > 0 ? 'text-ink' : 'text-ink-faint'}`}>{e.spend > 0 ? moneyFull(e.spend, lang) : '—'}</td>
+                    <td className={`px-5 py-3 text-right num ${e.spend > 0 ? 'text-ink' : 'text-ink-faint'}`}>{e.spend > 0 ? moneyFull(e.spend, lang) : '—'}{(e.cancelled_count ?? 0) > 0 && <CancelledCount count={e.cancelled_count} lang={lang} className="block text-[11px]" />}</td>
                     <td className="px-5 py-3"><Pill tone={tone}>{statusLabel}</Pill></td>
                     <td className="px-5 py-3 text-right">
                       <button onClick={(ev) => { ev.stopPropagation(); void toggleStatus(e) }} title={e.status === 'active' ? L('Απενεργοποίηση', 'Deactivate') : L('Ενεργοποίηση', 'Activate')}
@@ -267,7 +267,12 @@ export default function EmployeesPage() {
         {filtered.length > 0 && (
           <div className="p-4 border-t border-line flex items-center justify-between text-[12.5px] text-ink-soft">
             <span>{L(`Εμφάνιση ${filtered.length} από ${rows.length}`, `Showing ${filtered.length} of ${rows.length}`)}</span>
-            <span className="text-ink-faint">{L('Άθροισμα χρήσης:', 'Total used:')} <span className="num text-ink font-semibold ml-1">{moneyFull(filtered.reduce((a, e) => a + (e.spend ?? 0), 0), lang)}</span></span>
+            <span className="text-ink-faint">{L('Άθροισμα χρήσης:', 'Total used:')} <span className="num text-ink font-semibold ml-1">{moneyFull(filtered.reduce((a, e) => a + (e.spend ?? 0), 0), lang)}</span> · <CancelledCount count={filtered.reduce((a, e) => a + (e.cancelled_count ?? 0), 0)} lang={lang} /></span>
+          </div>
+        )}
+        {filtered.some((e) => (e.cancelled_count ?? 0) > 0) && (
+          <div className="px-4 pb-4 -mt-1">
+            <CancelledNote count={filtered.reduce((a, e) => a + (e.cancelled_count ?? 0), 0)} lang={lang} />
           </div>
         )}
       </div>

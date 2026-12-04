@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useUIStore } from '../../store/useUIStore'
 import { fmtMoney } from '../../lib/helpers'
+import { CancelledCount, CancelledNote } from '../../lib/specui'
 
-type Totals = { orders: number; gross: number; benefit: number; net_benefit?: number; topup: number; loyalty?: number; vendor_discount?: number; billed?: number; min_topup?: number }
+type Totals = { orders: number; cancelled_count?: number; gross: number; benefit: number; net_benefit?: number; topup: number; loyalty?: number; vendor_discount?: number; billed?: number; min_topup?: number }
 type CompanyRow = {
   company: string; orders: number; employees: number; gross: number; benefit: number; topup: number
   net_benefit?: number; loyalty?: number; vendor_discount?: number; billed?: number; min_topup?: number; billed_periods?: number; minimum?: string | null
@@ -100,7 +101,7 @@ export default function ReportsPage() {
         <>
           {/* Totals */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-            <div style={card}><div className="cf-muted" style={{ fontSize: 12 }}>Orders</div><div style={{ fontSize: 22, fontWeight: 700 }}>{data.totals.orders.toLocaleString()}</div></div>
+            <div style={card}><div className="cf-muted" style={{ fontSize: 12 }}>Orders</div><div style={{ fontSize: 22, fontWeight: 700 }}>{data.totals.orders.toLocaleString()}</div><div className="cf-muted" style={{ fontSize: 12 }}><CancelledCount count={data.totals.cancelled_count} lang="en" /></div></div>
             <div style={card}><div className="cf-muted" style={{ fontSize: 12 }}>Gross</div><div style={{ fontSize: 22, fontWeight: 700 }}>{m(data.totals.gross)}</div></div>
             <div style={card}><div className="cf-muted" style={{ fontSize: 12 }}>Benefit (invoice)</div><div style={{ fontSize: 22, fontWeight: 700, color: 'var(--cf-green, #16a34a)' }}>{m(data.totals.benefit)}</div></div>
             <div style={card}><div className="cf-muted" style={{ fontSize: 12 }}>Employee top-up</div><div style={{ fontSize: 22, fontWeight: 700 }}>{m(data.totals.topup)}</div></div>
@@ -111,6 +112,8 @@ export default function ReportsPage() {
               <div style={card}><div className="cf-muted" style={{ fontSize: 12 }}>Billed (incl. minimum)</div><div style={{ fontSize: 22, fontWeight: 700 }}>{m(data.totals.billed ?? 0)}</div></div>
             )}
           </div>
+
+          <CancelledNote count={data.totals.cancelled_count} lang="en" />
 
           {/* Per company */}
           <section>

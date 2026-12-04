@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useCompanyStore } from '../../store/useCompanyStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, KPI, ActIcon, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
+import { Icon, KPI, ActIcon, moneyFull, ErrorBanner, friendlyError, CancelledCount, CancelledNote } from '../../lib/specui'
 import type { IconName } from '../../lib/specui'
 import { SpendChart } from '../../lib/specCharts'
 
 type Recent = { kind: 'order'; who: string; where: string; amount: number; at: string | null }
 type Dash = {
-  totals: { orders: number; gross: number; benefit: number; topup: number; employees: number }
+  totals: { orders: number; gross: number; benefit: number; topup: number; employees: number; cancelled_count?: number }
   trend: { date: string; gross: number; benefit: number; orders: number }[]
   recent: Recent[]
 }
@@ -142,8 +142,9 @@ export default function CompanyDashboard() {
             <KPI label={L('Καλύφθηκε από παροχή', 'Covered by benefit')} value={moneyFull(data.totals.benefit, lang)}
               tone="success" icon="chart" sub={L(`${benefitShare}% της δαπάνης`, `${benefitShare}% of spend`)} />
             <KPI label={L('Παραγγελίες', 'Orders')} value={data.totals.orders}
-              tone="warn" icon="shop" sub={L(`μ.ό. ${avgPerDay}/ημέρα`, `${avgPerDay}/day avg`)} />
+              tone="warn" icon="shop" sub={<>{L(`μ.ό. ${avgPerDay}/ημέρα`, `${avgPerDay}/day avg`)} · <CancelledCount count={data.totals.cancelled_count} lang={lang} /></>} />
           </div>
+          <CancelledNote count={data.totals.cancelled_count} lang={lang} />
 
           <div className="grid lg:grid-cols-[3fr_2fr] gap-6">
             {/* chart */}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useCompanyStore } from '../../store/useCompanyStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, KPI, Btn, InfoTip, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
+import { Icon, KPI, Btn, InfoTip, moneyFull, ErrorBanner, friendlyError, CancelledCount, CancelledNote } from '../../lib/specui'
 import { SpendChart } from '../../lib/specCharts'
 import { downloadCsv } from '../../lib/csv'
 
@@ -12,7 +12,7 @@ type VendorPart = { vendor_discount?: number; loyalty?: number }
 type Report = {
   // billed / min_topup come from dealRulesCore: billed = max(minimum, net) per period.
   // perCompany[i].minimum is a human label like '€50/ημέρα' when the company's deal has a minimum.
-  totals: { orders: number; gross: number; benefit: number; net_benefit?: number; topup: number; billed?: number; min_topup?: number } & VendorPart
+  totals: { orders: number; cancelled_count?: number; gross: number; benefit: number; net_benefit?: number; topup: number; billed?: number; min_topup?: number } & VendorPart
   perCompany?: Array<{ company?: string; minimum?: string | null; minimum_amount_cents?: number | null; minimum_period?: string | null; billed?: number; min_topup?: number }>
   perEmployee: ({ name: string; voucher: string; orders: number; gross: number; benefit: number; net_benefit?: number; topup: number } & VendorPart)[]
   perDay: ({ date: string; orders: number; employees: number; gross: number; benefit: number; net_benefit?: number; topup: number } & VendorPart)[]
@@ -142,7 +142,7 @@ export default function CompanyReportsPage() {
           {/* KPIs */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KPI label={L('Παραγγελίες', 'Orders')} value={data.totals.orders.toLocaleString()}
-              tone="warn" icon="shop" sub={L(`μ.ό. ${moneyFull(avgPerOrder, lang)}/παρ.`, `${moneyFull(avgPerOrder, lang)} avg/order`)} />
+              tone="warn" icon="shop" sub={<>{L(`μ.ό. ${moneyFull(avgPerOrder, lang)}/παρ.`, `${moneyFull(avgPerOrder, lang)} avg/order`)} · <CancelledCount count={data.totals.cancelled_count} lang={lang} /></>} />
             <KPI label={L('Συνολική δαπάνη', 'Total spend')} value={moneyFull(data.totals.gross, lang)}
               tone="accent" icon="wallet" sub={`${from} → ${to}`} />
             {(() => {
@@ -188,6 +188,7 @@ export default function CompanyReportsPage() {
             <KPI label={L('Πληρωμή υπαλλήλων', 'Employees paid')} value={moneyFull(data.totals.topup, lang)}
               tone="brand" icon="users" sub={L('επιπλέον της παροχής', 'extra beyond benefit')} />
           </div>
+          <CancelledNote count={data.totals.cancelled_count} lang={lang} />
 
           {/* Minimum-charge line — only renders when the company's deal has a
               minimum commitment rule. Shows the rule in plain text, plus
