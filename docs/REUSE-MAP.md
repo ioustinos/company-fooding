@@ -1,6 +1,7 @@
 # Orexis · Reuse map
 
 **Last sweep:** `dev` 40c01f5 · `caterplan` aa9b11c · 2026-12-04 · QA (first run)
+**Updated:** 2026-12-04 for CF-114 (c0d9954), CF-116 (85a7630), CF-115 (316958e) — on `dev`, not released.
 **Merge plans:** `docs/REUSE-PROPOSALS.md` (P = merge, D = delete, C = bug or decision).
 
 **How to use it.** Before you write a function, component, hook, style, RPC or column, find its job
@@ -85,17 +86,17 @@ REUSE-PROPOSALS Part C.
 | Job | Canonical — use this | Twins still alive | For new work |
 |---|---|---|---|
 | Who is calling | `_shared/auth.ts` · `getCaller` · G21 | DB `is_cf_admin()`, `current_company_id()`, `current_employee_id()` (RLS only; no app path reaches them; they differ: SQL checks `status='active'`, TS does not) | `getCaller(req)` |
-| Require a role | `_shared/auth.ts:86` · `requireRole` · **0 callers** | inline `caller.role !== 'super_admin' && caller.role !== 'company_admin'` in 16 functions (activity:18, benefits:91, benefit-assign:24, companies:19, company:37, dashboard:33, deal-rules:59, employees:22, groups:23, invoices:45, reconcile:94, report:63, topups:21, vendors:33, vouchers-health:23, webhook-events:15) · super-admin-only inline: companies-report:19, sync-trigger-background:26 | `requireRole(caller, [...])` (P4) |
+| Require a role | `_shared/auth.ts:86` · `requireRole` · 1 caller (`cf-webhook-events`, CF-114 c0d9954) | inline `caller.role !== 'super_admin' && caller.role !== 'company_admin'` in 15 functions (activity:18, benefits:91, benefit-assign:24, companies:19, company:37, dashboard:33, deal-rules:59, employees:22, groups:23, invoices:45, reconcile:94, report:63, topups:21, vendors:33, vouchers-health:23) · super-admin-only inline: companies-report:19, sync-trigger-background:26 | `requireRole(caller, [...])` (P4) |
 | Scope to the caller's company | **none shared.** Best model: `cf-groups.ts:53` `verifyOwn` | `resolveCompany` closures cf-benefits:95, cf-employees:26, cf-groups:27, cf-company:41 · inline ternary in activity:23, dashboard:40, invoices:51, reconcile:102, report:73, topups:26, vendors:94, vouchers-health:27 · load-then-compare in benefit-assign:38,63, benefits:115,225,280, company:113,136, deal-rules:68, employees:43,182, vendors:55 (~25 copies) | `scopeCompany(caller, param)` + `assertOwns(caller, companyId)` in `_shared/auth.ts` (P4) |
 | Shared-secret check | **none** | `cf-sync-gonnaorder.ts:28-35` (`CF_ADMIN_TOKEN` → 401) · `cf-topups.ts:42-44` (→ 403) · `cf-gonnaorder-webhook.ts:49-61` (`CF_WEBHOOK_KEY` in the query string) | `requireSecret(req, envName)` (P4) |
-| JSON / error response | `_shared/errors.ts` · `ok` G22, `errorResponse` G21, `badRequest`, `forbidden`, `methodNotAllowed` | `cf-gonnaorder-webhook.ts:41` `bad()` · `cf-scheduled-sync.ts:28,35` · `cf-sync-trigger-background.ts:22,27,33` · `cf-explain.ts` (old `Handler` style, plain text) · `cf-topups-cron.ts:21,24` · `errors.ts:44` rebuilds `jsonResponse` | `errors.ts`; export `jsonResponse` for other codes |
+| JSON / error response | `_shared/errors.ts` · `ok` G22, `errorResponse` G21, `badRequest`, `forbidden`, `methodNotAllowed` | `cf-gonnaorder-webhook.ts:41` `bad()` · `cf-scheduled-sync.ts:28,35` · `cf-sync-trigger-background.ts:22,27,33` · `cf-topups-cron.ts:21,24` · `errors.ts:44` rebuilds `jsonResponse` | `errors.ts`; export `jsonResponse` for other codes |
 | Read the request body | none | `await req.json().catch(() => ({}))` ×~12 (silent `{}`) · `cf-sync-gonnaorder.ts:39` (checks content-type, 400) | Return 400 on bad JSON (P4) |
 | Service-role Supabase client | `_shared/supabaseAdmin.ts` · `supabaseAdmin` · G22 | — | `supabaseAdmin()` |
 | Read more than 1000 rows | **none exists** | every list read uses `.limit(N)` with N up to 50000 (C5) | `selectAll(query)` with `.range()` paging in `_shared` (P2) |
 | Upsert many rows | `_shared/syncGonnaOrder.ts:204` `UPSERT_CHUNK` (private) | `cf-employees.ts:132` bulk insert one row at a time | Export `chunked(rows, n, fn)` |
 | Activity log | `_shared/activity.ts` · `logActivity` · G5 | `syncGonnaOrder.ts:324` writes `audit_log` directly (write-only table, D7) | `logActivity` |
-| CORS | `cf-explain.ts:51` only (allows `*`) | — | Same-origin; no CORS needed (C3) |
-| Anthropic call | `cf-explain.ts` (non-streaming, Haiku) | `caterplan/netlify/functions/caterplan-chat.mts` (other product, other branch — not a twin you can merge) | `cf-explain` in this app |
+| CORS | none — every function is same-origin (`cf-explain` and its `*` CORS deleted, CF-115 316958e) | — | Same-origin; no CORS |
+| Anthropic call | **none in this app** (`cf-explain` deleted, CF-115 316958e; the forecast chat is off by his decision) | `caterplan/netlify/functions/caterplan-chat.mts` (other product, other branch) | Ask the TM first; a new one needs auth + size caps (see CF-115 plan review) |
 
 ## 5 · Server — GonnaOrder
 
@@ -110,8 +111,8 @@ REUSE-PROPOSALS Part C.
 | EUR → cents (server) | `parseGonnaOrder.ts:54` `eurToCents` (private) | `cf-reconcile.ts:74` `cents` · `cf-benefits.ts:64` `eurToCentsOpt` · inline cf-benefits:162,229 | Export one with `{nullable}` (P15) |
 | Store ids of a company | **Not settled.** Best: `cf-reconcile.ts:108-113` (all shops, deduped) | `cf-vouchers-health.ts:33-38` (same) · `_shared/topups.ts:35` `shopIdForCompany` (first shop of first agreement only) · nested selects in cf-employee-home:132, cf-vendors | Extract the reconcile version to `_shared` (P14) |
 | Match an order to an employee | `_shared/syncGonnaOrder.ts:345` · `buildEmployeeLookup` · G1 (ambiguous = no match) | `cf-reconcile.ts:127-194` (assignment codes only, first claimant wins) · `cf-vouchers-health.ts:49,61` (case-sensitive) · `_shared/topups.ts:75` (prefers assignment code) | Export `buildEmployeeLookup` (P3) |
-| Store a webhook event | `cf-gonnaorder-webhook.ts:85` | — | (dedupe key drops later `ORDER_UPDATED`, C1) |
-| Upsert GO orders | `_shared/syncGonnaOrder.ts:296` `onConflict 'source,external_order_id'` · sync, scheduled sync, background backfill | `cf-gonnaorder-webhook.ts:186,189` `onConflict 'external_order_id'` (no such unique key, C1) · `scripts/sql/upsert-go-orders.sql` (frozen one-off, no split columns, D5) | `runSync()` |
+| Store a webhook event | `cf-gonnaorder-webhook.ts:109` (dedupe `event\|uuid\|updatedAt`; a failed duplicate is processed again — CF-116 85a7630) | — | Same |
+| Upsert GO orders | `_shared/syncGonnaOrder.ts` `loadSyncContext` + `upsertGoOrders` (`onConflict 'source,external_order_id'`) · sync, scheduled sync, background backfill, webhook (CF-116 85a7630) | `scripts/sql/upsert-go-orders.sql` (frozen one-off, no split columns, D5) | `runSync()`, or `loadSyncContext` + `upsertGoOrders` for a few orders |
 
 ## 6 · Server — money, dates, deal rules, reports
 
@@ -179,7 +180,7 @@ on purpose (different brand, streaming vs not).
 | Old employee home + its header | `src/pages/EmployeeHome.tsx`, `src/components/layout/Header.tsx` | D1 |
 | Helpers | `src/lib/helpers.ts` `addDays`, `clamp`, `isTodayOrFuture` (+ `isoDate`, `fmtMoney` after P1/P6) · `specui.tsx` `money`, `Sparkbars` · `useUIStore` `sidebarOpen`, `toggleSidebar`, `setSidebar` · 9 unused `translations.ts` keys · `csv.ts` `toCsv` export (internal only) | D2 |
 | Forecast copy | `CF_FORECAST_SIMULATOR.html` (byte-identical to `public/forecast.html`) | D3 |
-| Server | `_shared/auth.ts` `requireRole` (use it, P4) · `_shared/gonnaorder.ts:340` `_resetGonnaOrderAuth` · `cf-sync-gonnaorder.ts` (no URL caller; manual curl only) · `cf-topups.ts` POST branch (no UI caller) · exported-but-internal: `monthStart`, `weekStart`, `periodBounds`, `isoDow`, `benefitCapOn`, `RULE_KINDS`, `jsonResponse`, `buildEmployeeLookup` | D4 |
+| Server | `_shared/gonnaorder.ts:340` `_resetGonnaOrderAuth` · `cf-sync-gonnaorder.ts` (no URL caller; manual curl only) · `cf-topups.ts` POST branch (no UI caller) · exported-but-internal: `monthStart`, `weekStart`, `periodBounds`, `isoDow`, `benefitCapOn`, `RULE_KINDS`, `jsonResponse`, `buildEmployeeLookup` | D4 |
 | Script | `scripts/sql/upsert-go-orders.sql` · `scripts/fetch-go-orders.py` (likely broken) | D5, D11 |
 | Tables / view | `employee_groups`, `benefit_ledger`, `order_benefit_uses`, `invoices`, `invoice_line_items` (0 rows) · `settings` (never read) · `company_calendar` (read, 0 rows, no writer) · view `my_benefits` | D6 |
 | Columns | `benefit_rules.blackout_dates`, `allowed_vendor_ids`, `allowed_tags`, `blocked_tags`, `topup_dom`, `topup_dom_eom`, `topup_dow`, `topup_time` (written, never read), `carryover` (read, unused) · `order_benefit_uses.rule_version_hash` · `audit_log.actor_role` · `vendors.contact_email` · `company_offices.lat`, `lng` · `cf_admins.role` · `company_users.role` (never read; TS maps all to `company_admin`) · enum values `discount_target.final_price`, `invoice_status.disputed` | D6 |
@@ -188,6 +189,5 @@ on purpose (different brand, streaming vs not).
 | CSS | `--cf-success` · `.check-pill` · `--cf-surface`, `--cf-green` read but never defined (`admin/ReportsPage.tsx`) | D9 |
 | Caterplan | `brief.ts` `splitBrief` · `caterplan/deploy.sh` + README «Deploy» (wrong site name, `netlify deploy --prod`) | D10 |
 
-Not dead (looks dead to the graph): `cf-gonnaorder-webhook` (GO calls it), `cf-explain`
-(`public/forecast.html:1743`), `cf-scheduled-sync` / `cf-topups-cron` (`config.schedule`), `cf-ping`
+Not dead (looks dead to the graph): `cf-gonnaorder-webhook` (GO calls it), `cf-scheduled-sync` / `cf-topups-cron` (`config.schedule`), `cf-ping`
 (health check), `splitter.split` (method call).
