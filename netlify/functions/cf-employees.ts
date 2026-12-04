@@ -12,6 +12,7 @@ import type { Context } from '@netlify/functions'
 import { ok, badRequest, forbidden, methodNotAllowed, errorResponse } from './_shared/errors'
 import { getCaller } from './_shared/auth'
 import { supabaseAdmin } from './_shared/supabaseAdmin'
+import { isCancelled } from './_shared/orders'
 import { logActivity } from './_shared/activity'
 
 type InRow = { display_name?: string; email?: string; external_ref?: string }
@@ -54,7 +55,7 @@ export default async (req: Request, _ctx: Context) => {
         // recent orders (last 30)
         const { data: orders } = await sb
           .from('orders')
-          .select('id, delivery_date, subtotal, benefit_applied, topup_amount, vendors(name)')
+          .select('id, delivery_date, subtotal, benefit_applied, topup_amount, status, vendors(name)')
           .eq('employee_id', id)
           .order('delivery_date', { ascending: false })
           .limit(30)
@@ -86,15 +87,21 @@ export default async (req: Request, _ctx: Context) => {
           .select('employee_id').in('employee_id', ids).is('unassigned_at', null)
         const benefitsCount = new Map<string, number>()
         for (const a of (aRows ?? []) as Array<{ employee_id: string }>) benefitsCount.set(a.employee_id, (benefitsCount.get(a.employee_id) ?? 0) + 1)
-        // lifetime spend per employee (orders.subtotal)
+        // lifetime spend per employee (orders.subtotal). CF-118: cancelled orders
+        // never count in money; counted per employee instead.
         const { data: oRows } = await sb.from('orders')
-          .select('employee_id, subtotal').in('employee_id', ids)
+          .select('employee_id, subtotal, status').in('employee_id', ids)
         const spend = new Map<string, number>()
-        for (const o of (oRows ?? []) as Array<{ employee_id: string; subtotal: number }>) spend.set(o.employee_id, (spend.get(o.employee_id) ?? 0) + (o.subtotal ?? 0))
+        const cancelled = new Map<string, number>()
+        for (const o of (oRows ?? []) as Array<{ employee_id: string; subtotal: number; status: string | null }>) {
+          if (isCancelled(o)) cancelled.set(o.employee_id, (cancelled.get(o.employee_id) ?? 0) + 1)
+          else spend.set(o.employee_id, (spend.get(o.employee_id) ?? 0) + (o.subtotal ?? 0))
+        }
 
         for (const e of emps as Array<Record<string, unknown> & { id: string; company_offices: { label_el: string | null; label_en: string | null } | null }>) {
           e.benefits_count = benefitsCount.get(e.id) ?? 0
           e.spend = spend.get(e.id) ?? 0
+          e.cancelled_count = cancelled.get(e.id) ?? 0
           e.office_label_el = e.company_offices?.label_el ?? null
           e.office_label_en = e.company_offices?.label_en ?? null
           delete (e as Record<string, unknown>).company_offices
