@@ -11,12 +11,17 @@ system prompt (`netlify/functions/system-prompt.txt`).
 
 ## Architecture
 - `src/` — React app (chat + live brief panel + PDF export). Talks only to `/api/chat`.
-- `netlify/functions/orexis-chat.mts` — **streaming** proxy to the Anthropic Messages
+- `netlify/functions/caterplan-chat.mts` — **streaming** proxy to the Anthropic Messages
   API. Holds the API key server-side (env `ANTHROPIC_API_KEY`), reads the system prompt,
   and re-streams text deltas to the browser as Server-Sent text.
 - `netlify/functions/system-prompt.txt` — the interviewer skill + the app's `<brief>`
   JSON output contract. Single source of the agent's behaviour.
-- Default model: **Claude Sonnet 4.6** (switchable in the header; Opus 4.8 / Haiku 4.5).
+- Model: **Claude Opus 5.5** (`claude-opus-5-5`, CF-121), effort `low`, `max_tokens` 16000,
+  server-side refusal fallback (`fallbacks: "default"`). No model picker. Cost: $4 / $20 per
+  MTok (input / output); a turn writes about 3–5k output tokens, the final brief turn more.
+- A refusal, a cut-off reply or a stream error reaches the browser as `<notice>…</notice>`
+  after the reply; the app shows it in the error banner. Each request logs model, stop
+  reason, refusal category and token usage (never message text) to the function log.
 
 ## Deploy (one command)
 On a machine logged into Netlify:
@@ -50,5 +55,5 @@ npx netlify-cli dev      # serves the app AND the /api/chat function at :8888
 - The endpoint is public and unguarded. Anyone with the URL can spend tokens.
   **Set a monthly spend cap** on the Anthropic key (console → Limits) while it's open.
 - To add a light guard later: a per-IP rate limit or a shared client token in
-  `orexis-chat.mts` is a ~20-line change. Hook is noted in the function.
+  `caterplan-chat.mts` is a ~20-line change. Hook is noted in the function.
 - The API key never reaches the browser — only the function holds it.

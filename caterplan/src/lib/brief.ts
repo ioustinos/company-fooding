@@ -7,7 +7,10 @@ export interface Ask {
   multi?: boolean;
 }
 
-const MARKERS = ["<brief>", "<ask>"];
+const MARKERS = ["<brief>", "<ask>", "<notice>"];
+
+/** A server-side notice (refusal, cut-off reply, stream error) — shown outside the reply. */
+const NOTICE_RE = /<notice>([\s\S]*?)<\/notice>/i;
 
 /** During streaming, the visible chat text is everything before the first machine block. */
 export function visibleOf(raw: string): string {
@@ -20,9 +23,17 @@ export function visibleOf(raw: string): string {
 }
 
 /** Parse a completed assistant message into visible reply + brief state + optional choices. */
-export function parseAssistant(raw: string): { visible: string; brief: BriefState | null; ask: Ask | null } {
+export function parseAssistant(raw: string): {
+  visible: string;
+  brief: BriefState | null;
+  ask: Ask | null;
+  notice: string | null;
+} {
   let brief: BriefState | null = null;
   let ask: Ask | null = null;
+  const nm = raw.match(NOTICE_RE);
+  const notice = nm ? nm[1].trim() || null : null;
+  raw = raw.replace(NOTICE_RE, "");
 
   const bm = raw.match(/<brief>([\s\S]*?)<\/brief>/i) || raw.match(/<brief>([\s\S]*)$/i);
   if (bm) {
@@ -45,7 +56,7 @@ export function parseAssistant(raw: string): { visible: string; brief: BriefStat
     }
   }
 
-  return { visible: visibleOf(raw), brief, ask };
+  return { visible: visibleOf(raw), brief, ask, notice };
 }
 
 /** Split a completed assistant message into the visible reply + parsed brief state. */

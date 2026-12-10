@@ -28,11 +28,8 @@ function buildApiMessages(msgs: Msg[]) {
   return first < 0 ? [] : out.slice(first);
 }
 
-const MODELS: { id: string; label: string }[] = [
-  { id: "claude-sonnet-4-6", label: "Sonnet 4.6" },
-  { id: "claude-opus-4-8", label: "Opus 4.8" },
-  { id: "claude-haiku-4-5-20251001", label: "Haiku 4.5" },
-];
+// One model (CF-121); the header picker shows only when there is more than one.
+const MODELS: { id: string; label: string }[] = [{ id: "claude-opus-5-5", label: "Opus 5.5" }];
 
 // Slots shown in the locked (pre-survey) teaser — the at-a-glance. Everything
 // else is blurred until the user completes the unlock survey.
@@ -154,10 +151,11 @@ export default function App() {
         full += dec.decode(value, { stream: true });
         setStreaming(visibleOf(full));
       }
-      const { visible, brief: parsed, ask: nextAsk } = parseAssistant(full);
+      const { visible, brief: parsed, ask: nextAsk, notice } = parseAssistant(full);
       setMessages((m) => [...m, { role: "assistant", text: visible || "…" }]);
       if (parsed) setBrief(parsed);
       setAsk(nextAsk);
+      if (notice) setError(notice);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -282,13 +280,15 @@ export default function App() {
         <span className="pill">
           Required <b>{requiredMet}</b>/{requiredTotal} · <b>{completeness}</b>%
         </span>
-        <select className="modelSel" value={model} onChange={(e) => setModel(e.target.value)} title="Model">
-          {MODELS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
+        {MODELS.length > 1 && (
+          <select className="modelSel" value={model} onChange={(e) => setModel(e.target.value)} title="Model">
+            {MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        )}
         <button className="hbtn" onClick={() => setPanelHidden((v) => !v)}>
           {panelHidden ? "Show brief" : "Hide brief"}
         </button>
