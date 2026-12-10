@@ -110,7 +110,7 @@ you check prod → close-out.
 
 ## Chat close-out
 
-Check your own context at handoffs and before new work. Prepare the replacement prompt when a fresh chat is warranted. Follow TEAM-CHATS. Flag context pressure early while the work remains in the current chat.
+Never ask for a fresh chat on your own: only on the hook's one reminder at 500k or Ioustinos's word (TEAM-CHATS «Close a batch»). Prepare the replacement prompt when a fresh chat is warranted. Follow TEAM-CHATS. Flag context pressure early while the work remains in the current chat.
 At a verified batch boundary, capture what shipped, what was verified and durable lessons, then
 ask Ioustinos «Start a fresh [lane] chat?» with the native button and as one item on FOR-IOUSTINOS.md
 (TEAM-CHATS). Dev and QA requests come to you: add or update one item per lane on that page, without
@@ -179,7 +179,7 @@ before starting work.
    notification; a long job (test suite, build, deploy wait) runs in the background (TEAM-PROCESS §3
    «Turns stay short»).
 
-**Context and close-out:** Check your own context at handoffs and before taking more work. When a fresh chat is warranted, prepare the restart prompt and checkpoint under TEAM-CHATS and send them to the TM for one owner decision.
+**Context and close-out:** Never ask for a fresh chat on your own: only on the hook's one reminder at 500k or Ioustinos's word (TEAM-CHATS «Close a batch»). When a fresh chat is warranted, prepare the restart prompt and checkpoint under TEAM-CHATS and send them to the TM for one owner decision.
 
 **QA loop (without the TM):** QA sends FAIL or notes to you directly. Fix every point in one pass,
 update the ticket comment, send it back to QA the same way, end your turn with one line. You report
@@ -335,7 +335,7 @@ QA · <date> · CF-N <description> · tier <n> · PASS / PASS WITH NOTES / FAIL
 
 FAIL lists every point in one batch, so the re-check is one pass.
 
-Check your own context at handoffs and before new work. Prepare the replacement prompt when a fresh chat is warranted. Follow TEAM-CHATS for context warnings and a verified batch close-out. Route a request for a
+Never ask for a fresh chat on your own: only on the hook's one reminder at 500k or Ioustinos's word (TEAM-CHATS «Close a batch»). Prepare the replacement prompt when a fresh chat is warranted. Follow TEAM-CHATS for context warnings and a verified batch close-out. Route a request for a
 fresh chat through the TM and wait for Ioustinos's approval. On a fresh chat, read the reuse map's
 last sweep SHA and the active ticket before reviewing.
 

@@ -355,6 +355,5 @@ approval. Start the new chat with its role kickoff and project state, and preser
 transcript. Follow TEAM-CHATS for the full procedure.
 
 **Batch marker.** When a batch, epic or release is verified and closed, the TM (or the lane that closed it)
-writes one line in its reply: `BATCH CLOSED: <short name>`. The `context-watch` hook reads that line and,
-if the chat is at least 25% full, reminds the chat that this is the cleanest moment for a fresh chat.
-The marker is the trigger, so write it only at a true close-out, never mid-work.
+writes one line in its reply: `BATCH CLOSED: <short name>`. It is a log line only: it never starts a fresh-chat ask
+(point 101, 2026-12-11). Write it only at a true close-out, never mid-work.
