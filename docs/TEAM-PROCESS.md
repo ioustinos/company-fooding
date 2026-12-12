@@ -1,45 +1,46 @@
-# Orexis · Team process (approved by Ioustinos 24 Nov 2026; this version adopted with his merge of the PR that adds it)
+# Orexis · Team process (approved by Ioustinos 24 Nov 2026; batch QA from wave 1, 2026-12-12)
 
 6 lanes. One Task Manager routes work. Each lane keeps its own batch chats.
-Orexis differences from the shared template: no client channel (no 3port), **a dev site that shares the production database**
-(https://dev--company-fooding.netlify.app, since 4 Dec 2026), **one
-database**, and **two production branches**: `main` (the Orexis app) and `caterplan` (the Caterplan site).
-
-`CLAUDE.md` / `AGENTS.md` rules override this file. Resolve conflicts with them before applying a
-changed rule.
+Orexis differences from the shared template: no client channel (no 3port), **a dev site that shares the production
+database** (https://dev--company-fooding.netlify.app, since 4 Dec 2026), **one database**, and **two production
+branches**: `main` (the Orexis app) and `caterplan` (the Caterplan site).
+Resolve conflicts with the project instructions before applying changed rules.
 
 ---
 
 ## 1 · Lanes
 
-| # | Lane title | Default agent / model / effort | Kickoff | Writes | Never |
+| # | Lane title | Default agent / model / effort | Start file (with `docs/team/COMMON.md`) | Writes | Never |
 |---|---|---|---|---|---|
-| 1 | **Orexis · Task Manager** | Claude Code · Opus 5.5 · default effort | `docs/TM-KICKOFF.md` | Linear `CF` tickets, `HANDOFF.md` / `PROJECT_LOG.md`, `FOR-IOUSTINOS.md`, `.claude/main-push-approved` | product code, prod writes, pushes |
-| 2 | **Orexis · Dev App** | Claude Code · Sonnet 5.5 · default effort | `docs/TM-KICKOFF.md` «Lane brief» (Dev App) | `src/pages/**`, `src/App.tsx`, `src/AdminApp.tsx`, `src/CompanyApp.tsx`, `src/EmployeeApp.tsx`, `src/main.tsx`, `src/index.css`, `src/components/**`, `src/store/**`, `src/lib/{specui,specCharts,csv,invoicePdf,dealRuleText}`; functions `cf-companies`, `cf-company`, `cf-employees`, `cf-benefits`, `cf-benefit-assign`, `cf-groups`, `cf-vendors`, `cf-activity`, `cf-me`, `cf-dashboard`, `cf-employee-home` + their migrations | Engine files, `caterplan/` |
-| 3 | **Orexis · Dev Engine** | Claude Code · Sonnet 5.5 · default effort (Opus 5.5 for hard tickets) | `docs/TM-KICKOFF.md` «Lane brief» (Dev Engine) | GonnaOrder sync and webhook, top-ups, deal rules, billing, reports: `netlify/functions/_shared/{gonnaorder,parseGonnaOrder,syncGonnaOrder,topups,billingSplit,dealRules,dealRulesCore,dealRulesValidate}.ts`; functions `cf-sync-gonnaorder`, `cf-sync-trigger-background`, `cf-scheduled-sync`, `cf-gonnaorder-webhook`, `cf-reconcile`, `cf-topups`, `cf-topups-cron`, `cf-vouchers-health`, `cf-webhook-events`, `cf-deal-rules`, `cf-report`, `cf-companies-report`, `cf-invoices`, `cf-explain`; `scripts/fetch-go-orders.py` + their migrations | App screens, `caterplan/` |
-| 4 | **Orexis · Dev Caterplan** | Claude Code · the TM picks when it starts the lane | `docs/TM-KICKOFF.md` «Lane brief» (Dev Caterplan) | `caterplan/**` on branch `caterplan`, in the worktree `../company-fooding-caterplan` only | edits in the `company-fooding` checkout (only its release push runs there, §2 step 7), `src/`, `netlify/` of the main app |
-| 5 | **Orexis · Data** | Claude Code · Sonnet 5.5 · default effort | `docs/TM-KICKOFF.md` «Lane brief» (Data) | SQL, data repair, imports, backfills, reports, `scripts/sql/**` | `src/`, `netlify/`, `caterplan/`, styles |
-| 6 | **Orexis · QA** | Claude Code · Opus 5.5 · default effort | `docs/TM-KICKOFF.md` «QA brief» | ticket comments, `docs/REUSE-MAP.md`, `docs/REUSE-PROPOSALS.md` | code, data, statuses |
+| 1 | **Orexis · Task Manager** | Claude Code · Opus 5.5 · default effort | `docs/team/TM.md` (setup: skill `dev-team-process`, `references/tm-setup.md`) | Linear `CF` tickets, HANDOFF / PROJECT_LOG, `FOR-IOUSTINOS.md`, approval file | product code, prod writes |
+| 2 | **Orexis · Dev App** | Claude Code · Sonnet 5.5 · default effort | `docs/team/LANES.md` + `docs/team/dev-app.md` | screens, shells, store, components + admin CRUD functions and their migrations (list in the lane file) | Engine files, `caterplan/` |
+| 3 | **Orexis · Dev Engine** | Claude Code · Sonnet 5.5 · default effort (Opus 5.5 for hard tickets) | `docs/team/LANES.md` + `docs/team/dev-engine.md` | GonnaOrder sync and webhook, top-ups, deal rules, billing, reports and their migrations (list in the lane file) | App screens, `caterplan/` |
+| 4 | **Orexis · Dev Caterplan** | Claude Code · the TM picks when it starts the lane | `docs/team/LANES.md` + `docs/team/dev-caterplan.md` | `caterplan/**` on branch `caterplan`, in the worktree `../company-fooding-caterplan` only | edits in the `company-fooding` checkout (only its release push runs there, §2 step 7), `src/`, `netlify/` of the main app |
+| 5 | **Orexis · Data** | Claude Code · Sonnet 5.5 · default effort | `docs/team/LANES.md` + `docs/team/data.md` | SQL, data repair, imports, backfills, reports, `scripts/sql/**` | `src/`, `netlify/`, `caterplan/`, styles |
+| 6 | **Orexis · QA** | Claude Code · Opus 5.5 · default effort | `docs/team/QA.md` | ticket comments, `docs/REUSE-MAP.md`, `docs/REUSE-PROPOSALS.md` | code, data, statuses |
 
-All lanes are Claude Code chats in Paradev; there is no Codex lane. The models above are defaults: the
-TM's «Chat routes» table in `HANDOFF.md` holds the live choice per chat, and every chat opens in the
-`company-fooding` checkout (branch `dev`), none in the parent `Orexxis` folder. Lanes route with
-`paradev sessions send` ([TEAM-CHATS](TEAM-CHATS.md)).
+All lanes are Claude Code chats in Paradev; there is no Codex lane. The models above are defaults: the TM's
+«Active routes» table in `HANDOFF.md` holds the exact model per chat, and every chat opens in the
+`company-fooding` checkout (branch `dev`), none in the parent `Orexxis` folder.
 
-**Dev Caterplan is a defined lane that starts on demand:** the TM starts its chat with the first
-Caterplan ticket, in the `company-fooding` checkout, never in the worktree (the `caterplan` branch has no
-`.claude` folder, so a chat opened there would have no push hook). **It works in its own git worktree** (`../company-fooding-caterplan`, branch `caterplan`).
-It never switches branches in the shared `company-fooding` checkout, which stays on `dev` for everyone
-else. It has no staging branch: its work stays local (commits in the worktree) until the release yes.
+**Dev Caterplan is a defined lane that starts on demand:** the TM starts its chat with the first Caterplan
+ticket, in the `company-fooding` checkout, never in the worktree (the `caterplan` branch has no `.claude` folder,
+so a chat opened there would have no push hook). It works in its own git worktree (`../company-fooding-caterplan`,
+branch `caterplan`), never switches branches in the shared checkout, and has no staging branch: its work stays
+local (commits in the worktree) until the release yes.
 
 Use [TEAM-CHATS](TEAM-CHATS.md) for model selection, launch, direct routing and chat close-out.
 The TM records the active chat per lane in HANDOFF. Each lane chat takes one active ticket at a time
 (parallel work: below), and related tickets can share a batch and chat. An epic gets its own lane, or
 an independent session (below), on Ioustinos's word.
 
-**Dev and QA communicate directly** for plan checks, In Review, first failures, fixes and rechecks.
-TM gets passes, blockers, twins, decisions and a second FAIL. Put the evidence on the ticket and
-send a short message with the ticket title, checkpoint and reference.
+**Batch QA.** A lane plans, builds and tests its ticket alone (no plan review, at any tier), commits on its
+own branch, writes its In Review and sends QA nothing. When a batch is in review, the TM sends QA ONE message
+(batch name, tickets, commits). QA checks them together and sends ONE verdict per batch: each lane its own
+lines, the TM one summary. Put the evidence on the ticket; a message carries the title, the step and where
+the detail is. **No notices** («pushed», «dev moved», «re-merged»): a chat reads git. **No forwarding:** a
+replaced chat forwards nothing; the sender reads the route again and sends once to the new chat. **One route
+per item:** the TM never restates to QA what a lane already put on the ticket.
 
 ### Parallel work in one lane
 
@@ -70,24 +71,24 @@ Sometimes Ioustinos wants to run one piece of work himself, without the TM in be
 Fitpal «EPIC: AI admin»). Then the TM starts an **independent session**. This is the one canonical
 definition; other files point here.
 - **Start:** only the TM starts it, only on his word (start, route and end steps: TEAM-CHATS,
-  «Independent session»). Title «Orexis · <Name>» (first case in the shared process: «Fitpal · AI Admin»).
+  «Independent session»). Title «Orexis · <Name>», for example «Fitpal · AI Admin».
 - **He talks to it directly.** All his prompts and all its dev work stay in that chat.
 - **It does the TM jobs for its own work:** writes its own tickets (same lines: Lane, Touches, Reuse,
   Model, QA tier), asks him with the button, keeps its own page, gets his yes for main pushes and prod
   work in its own chat (his yes there counts as given in the TM session; it writes the approval file
   itself and pushes through the same guarded path), closes its own tickets after verification.
-- **It uses the team QA directly.** It sends In Review to QA; QA sends PASS, PASS WITH NOTES, FAIL and
-  a second FAIL back to it, not to the TM. QA still flags a twin to the TM as well.
+- **It uses the team QA directly.** It sends QA its own batch (one message); QA's batch verdict comes back
+  to it, not to the TM. QA still flags a twin to the TM as well.
 - **Its own page:** `FOR-IOUSTINOS-<NAME>.md` and `DECISIONS-ARCHIVE-<NAME>.md` in the repo root
   (in its own worktree: that worktree's root), git-excluded, same format and show step as the TM's page (`decisions-page` skill, «Where»).
   `<NAME>` is the session name in capitals, for example `FOR-IOUSTINOS-AI-ADMIN.md`. The TM's page does
   not repeat its items.
-- **Files:** HANDOFF carries one line per independent session with the files it works on. The TM
-  checks that line before it gives a file to a lane; a shared file is still held by one chat at a time.
+- **Files:** its row in the HANDOFF «Active routes» table names the files it works on (TEAM-CHATS
+  «Independent session»). The TM checks that row before it gives a file to a lane; a shared file is still held by one chat at a time.
 - **All other rules apply:** code graph and reuse first, shared files, stage exact paths, ticket
   titles, writing style, context checks and fresh chats (it asks him itself, with the button).
 - **End:** on his word or when the work is closed. It writes a close-out note to the TM (what shipped,
-  what is still open); the TM logs it, moves open items to `FOR-IOUSTINOS.md` and removes the HANDOFF line.
+  what is still open); the TM logs it, moves open items to `FOR-IOUSTINOS.md` and removes its HANDOFF row.
 
 ### Shared code — the border between lanes
 
@@ -115,7 +116,7 @@ function two lanes call.
    work must use; name any twin.
 3. **Ticket** in Linear (team `CF`, project «Company Fooding — MVP v1»). Contains: source · what happened · cause with file:line · fix
    steps · acceptance checkboxes · **Lane:** · **Touches:** shared files · **Reuse:** what to use,
-   which twin to fix · **Model:** lane default or agent / model / effort override · **QA tier:** 1 / 2 / 3 · open questions. Big asks:
+   which twin to fix · **Model:** lane default (a different one only by his word) · **QA tier:** 1 / 2 / 3 · open questions. Big asks:
    parent ticket plus sub-issues, one lane each.
    Tier 3 and a model suited to the risk for: payments, auth/permissions, migrations with backfill, concurrency, shared code
    with many callers, an unclear cause. Tier 1: copy, style, a small one-lane fix with no data.
@@ -128,33 +129,37 @@ function two lanes call.
    the right lane with a two-line summary. Verify the approved model choice on the chat before
    dispatch, using the TEAM-CHATS model rules.
    **Start check (lane):** the ticket is in **Todo** and has Lane, Touches, Reuse, Model and QA tier lines. Missing → send it back to the TM, do not start.
-   The lane moves it to **In Progress**, builds, pushes to `dev` (Dev Caterplan: commits in its worktree, no push, see 7), and stops at
-   **In Review**.
+   The lane moves it to **In Progress**, builds and tests it alone, commits on its own branch (Netlify builds only
+   `main` and `dev`, so a lane branch has no preview; `dev` only after QA's PASS; Dev Caterplan: commits in its
+   worktree, no push, see 7), and stops at **In Review**.
    In Review comment: files changed · migrations (name + what it does + applied where) · how to test
    (URL, role, steps) · per-leg checklist · **Reuse line** (graph hits, what was reused) · shared-code
-   callers · not checked. **The lane sends it to QA directly** and ends its turn with one line.
-   Tier 3: the lane first posts its plan and QA reviews it before the build.
-5. **QA.** QA checks, by the ticket's tier:
+   callers · commit sha(s) · not checked. **The lane sends QA nothing:** the TM batches In Review tickets.
+   Only the last ticket of a batch to reach In Review tells the TM one line, «<batch> ready».
+5. **QA.** The TM sends QA one message per batch. QA checks each ticket, by its tier:
    (a) code against the spec: correctness, typecheck, the project's hard rules;
    (b) **reuse, every time** — re-run the lane's graph search; the Reuse line exists and is true;
-   (c) screens: on the dev site https://dev--company-fooding.netlify.app once the lane's `dev` push has
-       deployed (it writes the production database, so only on «QA Test Co»), or locally (`netlify dev`,
-       `CLAUDE.md` → Local dev), for the roles the tier names (super admin, company admin, employee), with screenshots. After
-       release, QA re-checks https://company-fooding.netlify.app **read-only**. Caterplan: the local
-       `caterplan/` dev server (Caterplan has no dev site), then https://caterplan.netlify.app after release;
+   (c) screens for the roles the tier names (super admin, company admin, employee), on a local run of the commit
+       (`netlify dev`, `CLAUDE.md` → Local dev; local dev writes the production database, so only on «QA Test Co»);
+       after the PASS push the dev site; after release https://company-fooding.netlify.app **read-only**.
+       Caterplan: the local `caterplan/` dev server (no dev site), then https://caterplan.netlify.app after release;
    (d) data: re-run the counts, read the rows back, find a second number that must agree;
    (e) shared code: every caller side;
    (g) **better way**: wrong layer, extra queries, missed edge cases, silent failures, missing
        transactions, UI-only permission checks — each «must fix» (FAIL) or «suggest» (note);
    (f) not checked: what and why.
-   QA posts **PASS / PASS WITH NOTES / FAIL** on the ticket. QA never changes the status.
-6. **Loop (lane ↔ QA, no TM).** FAIL and must-fix notes go straight back to the lane, batched, so QA
-   re-checks in one pass. **PASS and PASS WITH NOTES go to the TM.** A second FAIL on the same
-   ticket goes to the TM for an evidence-based routing decision. Product or data decisions go to Ioustinos through the TM as
-   one question with the TM's recommendation.
-7. **Promote.** After PASS, the TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The
-   lane checks every migration is applied on production (Supabase MCP `list_migrations` on
-   `jipkzmtkmpwsuuihghol`; every new file's name must be in the ledger), prepares the release, and reports: commit
+   QA posts **PASS / PASS WITH NOTES / FAIL** on each ticket and sends ONE verdict for the batch. QA never
+   changes the status. Once per batch it reads git: each earlier PASS is pushed.
+6. **Verdicts.** A FAIL, with every must-fix point at once, goes to the lane only; the fix returns in the
+   next batch (no single-ticket recheck loop). The TM gets the batch summary; QA marks new work there (new
+   scope, a new ticket, a product decision). **QA's PASS is the lane's push word for `dev`**
+   (Dev Caterplan has no staging branch: its PASS makes the release candidate): before the push the lane reverts its own FAIL commits of the batch (`git revert --no-edit
+   <sha>…`), then pushes and writes the commit on the ticket, with no message. The fix returns in the next batch.
+   The TM pushes its own record commits (`HANDOFF.md`, `PROJECT_LOG.md`) at once, so no lane push carries them. Product or data
+   decisions go to Ioustinos through the TM as one question with the TM's recommendation.
+7. **Promote to main.** Main and production need his yes, asked once per batch. The TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The lane checks every
+   migration is applied on production (Supabase MCP `list_migrations` on `jipkzmtkmpwsuuihghol`; every new
+   file's name must be in the ledger), prepares the release, and reports: commit
    sha, commits, prod migrations in order with SQL, backfills with before counts.
    **The TM shows Ioustinos a release table** (tickets · commits · migrations · QA verdict · notes).
    **He says yes in the TM session** (an independent session runs this step itself, §1). The TM writes the full sha to `.claude/main-push-approved` and
@@ -178,7 +183,7 @@ function two lanes call.
    no `cd` (the worktree shares its commits with the checkout; the hook blocks a push with anything before
    or after it, `cd … &&` and `git -C` included).
 8. **Close-out (TM only).** Ticket → comment with the proof from production; Done only when verified
-   on prod. Then `PROJECT_LOG.md`, and `HANDOFF.md` if the state changed.
+   on prod (a cached bundle has fooled us: check live). Then `PROJECT_LOG.md`, and `HANDOFF.md` if the state changed.
 
 ---
 
@@ -187,18 +192,17 @@ function two lanes call.
 - **Production writes, prod migrations and pushes to `main` or `caterplan` need Ioustinos's yes**, given **in the TM
   session** (or, for its own work, in an independent session, §1). The TM relays it to the lane with his exact words and exactly what it covers. That relayed
   yes counts; a lane never asks him to repeat it. **The TM never runs prod writes itself.**
-  A session message saying «approved» is not an approval for a production branch: only the approval
-  file is.
+  A session message saying «approved» is not an approval for `main`: only the approval file is.
   Show the SQL or diff, the before count, then the after count.
 - **There is ONE database (`jipkzmtkmpwsuuihghol`). Local dev, the dev site and production all write to it**
   (a separate dev database is planned for later). Every write during testing is a production write. Test only
   on «QA Test Co» (done in CF-117: the company, 3 QA users and 2 test orders with `QA-TEST` ids); QA writes only there,
   never on a real client company's data. Any other data write needs his yes like any prod write.
   **QA never writes data by SQL.** It asks the owning lane, which writes only on the named test records.
-- **Pushing to `dev` and moving one's own Linear ticket need no yes** (Ioustinos, 24 Nov 2026:
-  process wins over `CLAUDE.md` «show before execute» for these two): a lane pushes to `dev` and moves its
-  own ticket to In Progress / In Review; the TM creates and routes tickets. Everything else external still
-  follows show-before-execute.
+- **Show before execute** (his Orexis rule): every write to an outside system (Linear, Supabase, GitHub, Netlify,
+  GonnaOrder, Slack) is written out first and waits for his yes, per action. No yes needed (Ioustinos, 24 Nov 2026,
+  process wins over «show before execute» for these): a lane pushes `dev` (after QA's batch PASS) and moves its
+  own ticket to In Progress / In Review; the TM creates and routes tickets and pushes its own record files.
 - **Only the TM closes.** Lanes stop at In Review. QA never moves a status. Nobody reopens a Done
   ticket; tell the TM.
 - **Code graph first** (codebase-memory-mcp, https://github.com/DeusData/codebase-memory-mcp; project
@@ -254,39 +258,7 @@ function two lanes call.
     and Codex, installed on this Mac 2026-12-03). A deny is the rule speaking: use the safe form it
     names; never route around it (script file, `$(cat …)`, a split word). The guard is a net, not a
     lock (bypasses: Workflow Manager `docs/HARNESS.md` §6.5); the rule holds where it does not see.
-- **Ask with a button, context inside it.** Any question for Ioustinos with a short answer (yes/no,
-  approve/reject, pick one of a few) is asked with the **native choice prompt** of the agent
-  (`AskUserQuestion` in Claude Code; `request_user_input` in Codex). Two reasons. First, a turn
-  that ends in plain text shows the lane's light as green («finished»); only a prompt shows
-  «waiting for you». Second, he must see the question at once, without reading a page. Form (his
-  words, 2026-12-03: «a paragraph before the button prompt explaining the issue and then list the
-  options cleanly»; then, on screen: «happy with the paragraph being at the description»):
-  - **The whole context goes inside the question.** One paragraph: what is wrong, why now, one
-    example. Claude Code: the `question` field; Codex: the `request_user_input` question (Paradev
-    shows it under Codex's fixed line). A 2,178-character question arrives in full in both agents
-    (journal); he approved it on screen. Bold and blank lines arrive unchanged (journal); on screen
-    not confirmed one by one. More than one paragraph goes on the decisions page.
-  - **No text before the button in the same turn**: Paradev folds in-turn text into «Ran N commands»
-    as one cut-off line.
-  - **No links inside the button question.** There they are plain text, never clickable (his test,
-    2026-12-03: «they are just text. no link parsing»), whatever the form. Links work only in a final
-    message: they end the final message of the turn after his answer. No two-turn split and no
-    self-send (TM decision, 2026-12-03). A page he must read first is already shown in the sidebar
-    (e.g. `show-decisions.sh` opens the decisions page there in the background), so he needs no link
-    before he answers.
-  - Header: a short label. 2 to 4 options with short labels; the recommended option first, marked
-    «(Recommended)»; each description one line saying what that choice does, not the context. Never
-    `preview` (Paradev drops it).
-  The button comes first; typing an answer also counts (his words: «both are great»). Never make a
-  typed phrase like «ship CF-118» the only way to answer. A release or prod yes ends its paragraph
-  with a question like «Push CF-118 (a8f6ce4) to main?», options «Yes, push» and «Not yet». His
-  click counts as his exact words; the TM relays it and writes the approval file as before. Keep file
-  lists, SHAs and test output in the ticket or on the decisions page, not in the question. Codex needs
-  `[features] default_mode_request_user_input = true` in `~/.codex/config.toml` (set on this machine
-  2026-12-01; the feature is marked under development, so verify it on first use). If the agent
-  still shows no choice prompt, tell the TM once; until fixed, end the message with the paragraph and
-  the question last, no pasted lists. Who asks stays as before: questions come through the TM unless
-  a lane already has him in its own chat.
+- **Ask with a button, context inside it:** the TM's rule (and an independent session's): `docs/team/TM.md` «Ask with a button». Lanes and QA never ask him.
 - **Secrets stay out of tool output.** A password or token never goes on a command line: a command
   line is readable by every process on the machine, the environment by every process of the same user,
   and both land in the tool output, the transcript on disk and the model provider's logs. Pass it
@@ -299,6 +271,12 @@ function two lanes call.
   (`cat .env.local`, `grep KEY .env`). A script that reads command lines and prints only a pid, a port
   or a yes/no is fine. Helpers inherit this: say so in their prompt. A secret shows in output anyway →
   stop, tell the TM at once; rotating it is Ioustinos's decision.
+- **No approval prompts from lane commands.** Claude Code asks him to approve a `shell -c` line that
+  deletes files and that it cannot check (an `rm` inside a compound line), even in Full access mode, and
+  the lane stops until he clicks (2026-12-05). A multi-step test goes into a script file in the
+  scratchpad and runs as `bash <file>`. A fresh folder comes from `mktemp -d`, never from `rm -rf` and
+  recreate. No `rm` inside a compound one-liner; never `cd X && …; rm …` (the `rm` runs even when the
+  `cd` fails). Helpers inherit this: say so in their prompt.
 - **Turns stay short.** Messages sent to a chat wait in a queue while its turn runs (2026-12-04: one TM
   turn ran 92 minutes and 8 messages waited behind it). Rule 1 holds for every chat; rules 2 and 3 are
   the TM's. (1) **A turn never waits.** No `sleep`, no polling, no waiting inside the turn for a
@@ -310,7 +288,7 @@ function two lanes call.
   at once and the helper's notification wakes it. **Delegate only when it saves:** a helper starts with
   its own context (about 15-25k tokens), so a job of a few tool calls stays inline; delegate when the
   job would pull a lot of text into the chat (many files, long logs, data dumps). A read-only helper
-  runs on a cheaper model (Sonnet or Haiku by default), with a narrow brief and a short return format (no file
+  runs on the chat's own model, with a narrow brief and a short return format (no file
   dumps back). A new chat per message is not the answer: it starts cold and can give orders that clash
   with the first chat. (3) **A TM turn over 10 minutes is a defect:** the TM says so in its next
   message, and why. Run `date` at the start of a turn you expect to be long. **An open button question
@@ -318,33 +296,44 @@ function two lanes call.
   on every message already in the queue. Lanes and QA: rule 1 only; a lane runs a long job (test suite,
   build, deploy wait) in the background; QA may use background helpers within the limits of §1 «QA
   helper agents».
+- **A command ends by itself; EAGAIN means stop.** A **short query call** (one that should answer in
+  seconds: an API read such as `netlify api`, a status call) runs with a hard end through the shared
+  helper: `bash ~/.claude/skills/dev-team-process/references/hard-end.sh 60 <command…>` (Codex:
+  `~/.agents/skills/…`). **Never** wrap a build, a test run, a deploy, a migration, a data import or any
+  job that is expected to take long: those run without it (in the background when long). Set the limit
+  well above the call's normal time (60 s for a call that answers in 2 s). A time-out (exit 124) is
+  reported with the command, never retried silently. The helper keeps the output and the exit code; on time-out it
+  ends the command's whole process group (children too: `npx` runs the CLI as a child) and exits
+  **124**. macOS has no `timeout`, and `perl` alarm + exec ends only the first process. For the Netlify
+  API, use the Netlify MCP or `curl --max-time 30` (the token from a file or stdin, never an argument:
+  «Secrets stay out of tool output»; the setup skill's `nf()` recipe), not `netlify api`; where `netlify
+  api` stays, it runs through the helper. **EAGAIN** in a command
+  or a hook («resource temporarily unavailable», «fork: Resource temporarily unavailable»,
+  «posix_spawn») means the Mac has hit its per-user process limit. Then every chat's hooks fail open
+  and its commands fail. Stop: no retry, tell the TM in one line. The TM counts the dead processes
+  (`ps -U "$(id -u)" -o stat= | grep -c '^Z'`) and finds their parent (`ps -U "$(id -u)" -o
+  pid=,ppid=,stat=,comm=`, never arguments). **Be sure it is stuck before anything ends:** stuck means
+  ALL of these: its result already came back (or it has given no output for a long time), it still
+  runs, and its dead children grow between two counts. Only then, and only on Ioustinos's word, the
+  TM ends it. A process that is busy and working (a long build, test, deploy, migration, data job) is
+  never ended (his words, 2026-12-06: «be carefull not to kill long tasks though. you gotta be sure
+  they are stuck»).
+  (2026-12-06: one `netlify api listSiteDeploys` call kept running after its result came back and
+  held 1,479 dead child processes; a commit and push in another project failed with EAGAIN.)
 - **Check before you escalate.** Do not bring Ioustinos what CLAUDE.md, a past decision or a stated
   rule already answers.
 - **No unasked work.** Open items go to `HANDOFF.md`, not into offers.
 
-## 4 · Writing style
+## 4 · Writing style (moved)
 
-Three rules for EVERY session, in EVERY message:
-- **A ticket is never mentioned bare.** Every `CF-N` carries its title or a short description on
-  the same line, every time — chat, ticket, comment, commit, session message.
-- **Every message to Ioustinos ends with «Things for you» in ONE line** that points to
-  `FOR-IOUSTINOS.md` (repo root, listed in `.git/info/exclude`, never committed; the parent folder
-  holds a link to it). The list lives on the page, never in chat. Full rule: `decisions-page` skill, rule 2.
-- **Every file handed to him is a clickable link** (a `.md` as a relative link, any other file as an
-  encoded `file://` link plus its folder plus the plain path; final message only; never opened in
-  front). Full rule: the global block «Files for Ioustinos» in `~/.claude/CLAUDE.md` and
-  `~/.codex/AGENTS.md` (source: Workflow Manager `shared/file-links.md`).
+- **Every ticket with its title:** `docs/team/COMMON.md` «Safety».
+- **Plain, short, the answer first:** the last line of `docs/team/COMMON.md`.
+- **To Ioustinos** («Things for you» in one line, file links, the TM's tone): `docs/team/TM.md` «How you talk to him». Only the TM talks to him.
 
-Also: to Ioustinos, ASD-STE100 — short; write it, then delete half. 
+## 5 · Start (moved)
 
-**The TM in particular:** answer his questions first, in order, short, with the actual content. Do not
-relay lane progress unless it needs him; one short status when he asks or when something ships. When a
-lane message needs nothing from him, route it and end the turn with no text.
-
-## 5 · Start
-
-A new chat reads its role kickoff, project instructions, this process, TEAM-CHATS, the reuse map
-and relevant durable state. Verify tools and routes before picking up work.
+Each role reads only its start files: `docs/team/COMMON.md` plus its role file (the table in `AGENTS.md`).
+Verify tools and routes before picking up work.
 
 ## 6 · Close a batch
 
