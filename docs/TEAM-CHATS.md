@@ -34,14 +34,14 @@ default or a recorded override. Check the chosen provider's access before giving
 
 ## Start and route chats
 
-**Permission mode: `bypassPermissions`** (one line per project, the TM keeps it). Every Claude chat of the
+**Permission mode: not chosen yet.** Ioustinos has not chosen it; the TM asks him once and records his answer
+here before the next Claude chat is created (MODE below = this line; `new-chat.sh` refuses a Claude chat
+without `--mode`, so none starts before then). Every Claude chat of the
 project runs in this mode: each `sessions create` for a Claude chat (lane start, independent session,
-`/fresh-chat`) passes `--mode bypassPermissions` with it. Codex chats take no `--mode` (their modes differ, and
+`/fresh-chat`) passes `--mode MODE` with it. Codex chats take no `--mode` (their modes differ, and
 the hold below does not apply to them). Why: a Claude chat created without `--mode` starts in
 `bypassPermissions` (Paradev's default), so a fresh chat can drift away from its team's mode.
-Claude modes: `default`, `acceptEdits`, `auto`, `plan`, `bypassPermissions`. Orexis: the mode its chats have run in
-so far (they were created without `--mode`, Paradev's default); the TM confirms it with Ioustinos before the next
-`sessions create`.
+Claude modes: `default`, `acceptEdits`, `auto`, `plan`, `bypassPermissions`.
 
 Keep the active routes in a small table in `HANDOFF.md`: lane, provider and model, host and lane
 ID, current chat ID, and prior chat link when replaced. The TM owns this table. Every Orexis chat opens in the
@@ -57,7 +57,7 @@ independent session, `/fresh-chat` replacement) is created with one launcher, `r
    agent and one exact model (`Claude Opus 5.5`, `claude-sonnet-5-5`, `Codex gpt-6.2-astra`); a new chat's id cell reads
    `pending`. No model recorded: record it first (Ioustinos approves lane models); never create without one.
 2. Write the brief to a file (quoted heredoc), then
-   `sh REFS/new-chat.sh HANDOFF.md --route "<route name>" --prompt-file <brief file> --mode bypassPermissions`
+   `sh REFS/new-chat.sh "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/HANDOFF.md" --route "<route name>" --prompt-file <brief file> --mode MODE`
    (REFS: `~/.claude/skills/dev-team-process/references`, from Codex `~/.agents/skills/dev-team-process/references`;
    `/fresh-chat` too: the route name is the one selector). It reads `--agent`, `--model` and the workspace from that one
    active row only (`route-model.sh`: the table under «## Active routes» up to the next heading of any level; archived,
@@ -102,7 +102,7 @@ and ends one.
     Its files, its page included, live in that worktree's root (Paradev opens files only inside the
     workspace); the TM reads the page there at the end, and its branch merges through the normal release.
   Then write its HANDOFF row first (see «Route» below: agent, model, workspace, chat `pending`) and create the chat with
-  `sh REFS/new-chat.sh HANDOFF.md --route "<Name>" --prompt-file <brief file> --mode bypassPermissions`
+  `sh REFS/new-chat.sh "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/HANDOFF.md" --route "<Name>" --prompt-file <brief file> --mode MODE`
   («Start and route chats» above: steps 1-4, the model check included). The brief: title «Orexis · <Name>»; «you are an independent session: Ioustinos talks to you
   directly»; the scope in his words; the files it works on; read at start `docs/team/COMMON.md`,
   `docs/team/TM.md` (the TM's standing rules: it follows them for its own work) and TEAM-PROCESS §1

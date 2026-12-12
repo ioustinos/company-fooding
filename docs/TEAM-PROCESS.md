@@ -153,8 +153,9 @@ function two lanes call.
 6. **Verdicts.** A FAIL, with every must-fix point at once, goes to the lane only; the fix returns in the
    next batch (no single-ticket recheck loop). The TM gets the batch summary; QA marks new work there (new
    scope, a new ticket, a product decision). **QA's PASS is the lane's push word for `dev`**
-   (Dev Caterplan has no staging branch: its PASS makes the release candidate): before the push the lane reverts its own FAIL commits of the batch (`git revert --no-edit
-   <sha>…`), then pushes and writes the commit on the ticket, with no message. The fix returns in the next batch.
+   (Dev Caterplan has no staging branch: its PASS makes the release candidate): the lane pushes only that ticket's passed commits from its ticket branch, with the explicit destination
+   (`git push origin HEAD:dev`, never force), checks that the remote head equals its HEAD, and writes the commit on
+   the ticket, with no message (LANES step 9). A FAIL ticket's commits stay on their own branch. The fix returns in the next batch.
    The TM pushes its own record commits (`HANDOFF.md`, `PROJECT_LOG.md`) at once, so no lane push carries them. Product or data
    decisions go to Ioustinos through the TM as one question with the TM's recommendation.
 7. **Promote to main.** Main and production need his yes, asked once per batch. The TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The lane checks every
@@ -222,8 +223,9 @@ function two lanes call.
   25 with a different order, so a player showed on one screen and not on the other. They became ONE
   function; the real differences became four parameters. Reminder at write time: the `reuse-watch.sh`
   hook (Claude Code), installed by the dev-team-process skill.
-- **Shared folder.** All sessions share one checkout (`company-fooding`, branch `dev`); Dev Caterplan
-  has its own worktree. Stage exact paths only. `git pull --rebase origin dev` before push. Never
+- **Shared folder.** The `company-fooding` checkout is shared; every ticket is built and committed on its own branch
+  in its own worktree (LANES step 6), never on a shared branch; Dev Caterplan keeps its own worktree. Stage exact
+  paths only. Push only as LANES step 9 says. Never
   force-push. **When a ticket exists, the commit message starts with its id** (e.g. `CF-12: …`).
 - **Migrations.** New files: `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`. **Never
   `supabase db push`** until the local files are renamed to the remote versions (naming drift, see

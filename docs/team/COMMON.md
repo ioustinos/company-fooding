@@ -5,8 +5,8 @@ Every team chat (TM, lanes, QA) reads this at start, then its role file. The ful
 
 ## Send
 - **Route:** the exact recipient name from the ticket (the lane, the `qa:` line, or a session's own row):
-  `awk -F' \\| ' -v r="<name>" '/^## /{s=($0 ~ /^## (Active r|R)outes/)} s && $1 == "| " r {print}' "$(git rev-parse --show-toplevel)/HANDOFF.md"`.
-  One row: send. No row or two rows: do not guess; post on the ticket and tell the TM once.
+  `awk -F' \\| ' -v r="<name>" '/^## /{s=($0 ~ /^## (Active r|R)outes/)} s && $1 == "| " r {print}' "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/HANDOFF.md"`.
+  (The main checkout's HANDOFF, also from a ticket worktree: the TM changes the routes there only.) One row: send. No row or two rows: do not guess; post on the ticket and tell the TM once.
 - **Send:** write the message to a file with a quoted heredoc (`<<'EOF'`), then
   `bash ~/.claude/skills/dev-team-process/references/team-send.sh <workspace> <chat> <file>` (Codex: `~/.agents/skills/…`).
   Delivered = it printed `delivered` or `route moved` (then update the route). `NOT delivered` = use the ticket.

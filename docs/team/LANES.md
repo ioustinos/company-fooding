@@ -30,10 +30,14 @@ only source of work; Ioustinos's words reach you through the TM, quoted.
 8. **Send QA nothing.** Put the commit sha(s) in the comment; the TM batches In Review tickets for QA. Only when
    yours is the last ticket of its batch to reach In Review, send the TM one line «<batch> ready» (COMMON «Send»).
    End your turn with one line; take your next ticket.
-9. **QA's batch verdict.** PASS = your push word for `dev`. First revert your own FAIL commits of that
-   batch (`git revert --no-edit <sha>…`), then `git pull --rebase origin dev`, push, write the commit
-   on the ticket; no message, no notice. FAIL = fix every point in one pass, commit,
-   update the comment; it returns in the next batch.
+9. **QA's batch verdict.** PASS = your push word for `dev`. In your ticket worktree:
+   `git fetch origin dev && git rebase origin/dev`; build and typecheck again;
+   `git log --oneline origin/dev..HEAD` must list only this ticket's passed commits (anything else: stop, tell the
+   TM). Push with the explicit destination `git push origin HEAD:dev` (a preview upstream of your branch is not the
+   target; never force; refused = fetch, rebase, check, push again). Then `git ls-remote origin refs/heads/dev`
+   must print the sha of `git rev-parse HEAD`. Write that sha on the ticket; no message, no notice. A FAIL ticket's
+   commits stay on its own branch (nothing to revert). FAIL = fix every point in one pass, commit, update the
+   comment; it returns in the next batch.
 
 Report to the TM only when you are **blocked**, need a **decision** from Ioustinos, or need a file outside your
 lane. Never send the TM progress, and never a push notice («pushed», «dev moved», «re-merged»).
