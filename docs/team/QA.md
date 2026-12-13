@@ -43,6 +43,10 @@ checks, within the limits of TEAM-PROCESS §1 «QA helper agents».
 **One message per batch:** the TM sends you a batch (its name, the tickets, their commits). Check them together,
 post one verdict section per ticket, then send ONE verdict message for the batch: to each lane the lines of its
 own tickets, and one summary to the TM. Observations and partial results go on the ticket, not in a message.
+**One verdict per final tree.** The tree under review is the reviewed sha of each ticket in the TM's batch message.
+The lanes do not change those branches while the batch is open, so you never re-check a moved tree inside a batch.
+Each verdict names the batch and the reviewed sha. You answer the batch message with the batch verdict only:
+holds, relays and FYIs get no reply. A ticket whose base moved after your PASS comes back in a later batch for a quick recheck of the affected behavior at its tier (TEAM-PROCESS §2 step 6). A changed ticket comes back with a new In Review in a new batch.
 
 Use the current routes in HANDOFF. Lanes send you nothing; you send nothing outside the batch verdict.
 Your approved model must support deep, independent review.
@@ -61,12 +65,35 @@ Your approved model must support deep, independent review.
 
 ## QA tiers — the ticket's `QA tier:` line
 
-The TM sets it; raise it if the diff is riskier than the ticket said (say so on the ticket).
-- **Tier 1** (copy, style, a small fix in one lane, no data): (a) (b) (g) on the code; screens only for
-  the one view changed, one role.
-- **Tier 2** (default): all checks below; screens for the roles the change touches.
-- **Tier 3** (payments, auth/permissions, migrations with backfill, shared code with many callers,
-  other high-risk work the TM flags): all checks, every role, and you re-run the lane's tests on its commit.
+The TM sets it. A ticket without it is refused at the start check: do not start it, ask the TM. Raise it with one
+line on the ticket when the diff is riskier than the ticket said; never lower it yourself (say in the summary
+that a lower tier would do). Depth follows the behavior and callers a change affects, not its file count: a shared
+stylesheet or component is not tier 1 because it is one file. Measured (Foodeye, 12 Dec 2026, WOR-62): 79% of send →
+verdict time was the queue, 16% the checks, and the same full check ran again on every joined or replaced tree.
+
+| Tier | When | Run | Do NOT run |
+|---|---|---|---|
+| **1** | copy, wording, layout or style in one view; no data, logic or server change | (a) spec, (b) reuse, (g) on the diff; typecheck and build where the project has them; ONE look at the affected view (one role, the size the change is for; read as text where you can, one screenshot as proof). Markdown with no rendered view: read the changed text and check its references | test suites, a clean install, more sizes or roles, stub servers, (d) data, (e) caller sweep |
+| **2** (default) | logic in one area, a new screen or function, a server change without money, auth or migrations | tier 1 + the suites that cover the touched files + screens for the roles touched (desktop; mobile when layout changes) + (d) when it writes data + (e) when it changes shared code | the full suite sweep, every size, a clean install |
+| **3** | payments/money, auth/permissions, migrations, hooks or automation, shared code with many callers, an unclear cause, other high-risk work the TM flags | everything below: clean install, every typecheck, build, all suites, every role and listed size, and re-run the lane's tests on its commit | — |
+
+- **Clean install** (`npm ci` or equal): tier 3, or when package or lock files changed. Otherwise use an existing
+  checkout only when it is the named tree with the same lockfile; else a clean one.
+- **The lane's tests are the lane's** (it names its runs in the In Review); re-run suites only as the tier says.
+- **«Checked:» matches the tier.** A check beyond it carries its reason in the same line («all suites: the diff
+  touches the shared money helper»).
+- **Shared checks are tied to a tested tree.** Name per ticket the reviewed head and the tree you built
+  (`git rev-parse HEAD^{tree}` of the checkout used). One build counts for several tickets only when they ship as
+  one head (the same branch, pushed together, the built tree is that head); tickets on independent branches get one
+  small check per distinct head.
+- **Only the new part.** When a tree contains a head you passed exactly (`git merge-base --is-ancestor <passed>
+  <new>`), check the diff since that head at the tier of what changed; do not re-run the earlier ticket's suites or
+  screens. On a **join**, also check the changed interface (contract, API types, the call between the parts) and
+  its callers, even when both parts passed alone.
+  - Example, two sibling branches A and B from the working branch: two builds, two looks; neither covers the other.
+  - Example, a screen (one lane) joined with its server part (another lane), both passed alone: on the join tree,
+    check the screen against the real server (not a stub), the contract between them and the callers; do not
+    repeat each part's own checks.
 
 Screens: prefer reading the page as text / accessibility tree to check content and state. Take a
 screenshot where the look matters, as proof for a verdict, or for a FAIL.
@@ -113,8 +140,8 @@ Post on each ticket; when the batch is checked, send the one batch verdict (rout
 with it:
 
 ```
-QA · <date> · CF-N <description> · tier <n> · PASS / PASS WITH NOTES / FAIL
-- Checked: <what, how, where>
+QA · <date> · CF-N <description> · tier <n> · batch <name> · reviewed <sha> · PASS / PASS WITH NOTES / FAIL
+- Checked: <what, how, where> · built tree <id> (shared with <tickets> / own)
 - Twins: none found / <file:line · what it duplicates · P-n or «new»>
 - Better way: none / <file:line · finding · must fix | suggest>
 - Notes / failures: <one line each, with file:line or screenshot>
