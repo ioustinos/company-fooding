@@ -104,26 +104,35 @@ also after a FAIL, and name what you closed in the report. Every helper prompt c
 
 Check, and write what you could not check:
 - **(a) Spec:** does it do what the ticket asks? Correctness, typecheck, build, the project's hard rules.
-- **(b) Reuse, every time, from the batch diff** (it sees every change: tool, shell script or Codex):
-  `bash ~/.claude/skills/dev-team-process/references/reuse-check.sh scan . --batch "<batch>" --ticket <ticket file>
-  --label "<ticket id>"` (it takes the commits from the ticket's Batched line and compares the batch's other tickets) (Codex: `~/.agents/skills/…`), once per ticket, after
-  every ticket of the batch is in-review (never while the devs work on it). The code graph must be indexed (a scan
-  with «Code graph: off» or «not searched» rows cannot pass). Append its section to the ticket unchanged and answer
-  every row: `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`. Search by job when the name says little.
+- **(b) Reuse, every time, from the batch diff** (it sees every change: tool, shell script or Codex). The script:
+  `RC=~/.claude/skills/dev-team-process/references/reuse-check.sh` (Codex: `~/.agents/skills/…`). Run it after every
+  ticket of the batch is in-review (never while the devs work on it). The ticket file it reads:
+  - **Tickets as files** (`inbox/`, sent with `team-msg.sh batch`): the ticket file itself; its Batched line names the
+    commits and the batch's other tickets.
+  - **Tickets in a tracker** (Linear, one `docs/TASKS.md`; the TM's batch message names each ticket ID and its
+    reviewed sha(s)): first, once per batch, `K=$(mktemp -d)` and `bash $RC members "$K" --batch "<batch>" --repo .
+    <ID>=<sha>[,<sha>] …` with every ticket of the batch message (docs-only ones too). It writes one batch file per
+    ticket, `$K/<ID>.md`, with the commits and the batch's other tickets; that file is the ticket file below.
+  Then per ticket: `bash $RC scan . --batch "<batch>" --ticket <ticket file> --label "<ticket id>"` (it takes the
+  commits from the Batched line and compares the batch's other tickets). The code graph must be indexed (a scan
+  with «Code graph: off» or «not searched» rows cannot pass). Append its section to the ticket file unchanged and
+  answer every row: `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`. Search by job when the name says
+  little. For a tracker ticket, paste the answered section on that ticket (Linear comment, its `TASKS.md` entry).
   A `twin:` row (a copy without a reason) or a new piece that should be a parameter of an existing one (TEAM-PROCESS
-  §3 «A parameter, not a copy») is a FAIL item. `team-msg.sh verdict` recomputes the definitions of those commits and
-  refuses, before any send, a section for other commits, a missing, extra or malformed row, a search that did not
+  §3 «A parameter, not a copy») is a FAIL item. The gate (inside `team-msg.sh verdict` for ticket files; for tracker
+  tickets QA runs `bash $RC gate <ticket file> --batch "<batch>" --repo . --commits <its shas>` per ticket and sends
+  no verdict before every one exits 0) recomputes the definitions of those commits and refuses a section for other commits, a missing, extra or malformed row, a search that did not
   run, a scan that did not compare the batch's other tickets, a look-alike cell that is not «none» or a list of hits,
   an unanswered row, and a PASS over a twin. The scan searches a graph of the reviewed tree itself (every tracked file
   of the batch head, written from git; export-ignore does not hide one), lists every exact-name copy, and compares the
   definitions of every ticket in the batch directly. A docs-only ticket needs no section.
-  Before the verdict: `reuse-check.sh map . --batch "<batch>" --head <batch head> <every ticket of the batch>` (a
-  partial list is refused; the verdict checks that the map receipt names every member and commit). It
+  Before the verdict: `bash $RC map . --batch "<batch>" --head <batch head> <every ticket file of the batch>` (a
+  partial list is refused; for ticket files the verdict checks that the map receipt names every member and commit). It
   checks every ticket the same way first (nothing changes if one fails; docs-only tickets are skipped), adds the map
   rows for every `new:` answer, and moves the map's «Last batch head:» line only when every code commit under that
   head since the last one was checked (on a first batch: from the checked commits forward, a skipped commit between
   them is named); otherwise it names the unchecked commits and the head stays. It writes «Last batch check: «<batch>»
-  …»; the verdict refuses a coded batch without it, so the TM summary always reflects the updated map («map current,
+  …»; the verdict refuses a coded batch without it (tracker tickets: QA sends no verdict without it), so the TM summary always reflects the updated map («map current,
   N/N» or «behind», plus «map held: <why>»). Paste its last line on the ticket.
   Its blind spots, said in the verdict when they matter: the same job under an unrelated name, SQL views and tables,
   CSS, a copied regex or query inside an existing function.
