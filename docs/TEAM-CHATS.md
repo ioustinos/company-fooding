@@ -115,36 +115,39 @@ and ends one.
   create, replace `pending` with the printed chat ID. No message to QA: its verdict command routes by the ticket's
   `lane:` line from this table. Before you
   give a file to a lane, check the «files:» of these rows; a file the session works on waits or is agreed with it first.
-- **Fresh chat.** It runs `/fresh-chat` like any lane (the same launcher and model check) and sends the TM the new chat
-  ID; the TM updates the HANDOFF row (no notice to QA; sends read the row).
+- **Context.** It compacts in place like any chat. On its one reminder it asks him «Compact this chat now?» itself (it
+  talks to him directly), with the button and on its own page, and on «Compact now» he types `/compact` there
+  («Chats compact in place»). Only if he types `/fresh-chat` there: it sends the TM the new chat ID and the TM updates
+  the HANDOFF row (no notice to QA; sends read the row).
 - **End** (his word, or the work is closed). The session closes its own tickets and sends the TM a
   close-out note: what shipped (commits), what is still open. The TM logs it (PROJECT_LOG), moves open
   items from its page to `FOR-IOUSTINOS.md` (the session's archive file stays), removes the HANDOFF
   row (no notice to QA).
 
-## Close a batch and ask for a new chat
+## Chats compact in place
 
-**When (his rules, points 101 and 102):** a chat asks for a fresh chat only in two cases: (a) the hook's one reminder arrives (Claude: at about 310k (31%) of 1M, as Paradev's meter shows it, shortly before Claude compacts at about 342k; Codex: 50% of its model's window); (b) Ioustinos types `/fresh-chat` or asks for one. Nothing else starts it: no self-check of the chat's own context, no ask at handoffs or at batch close, no 60-90 steps, no ask on `BATCH CLOSED:`. `context-watch.sh` sends the one reminder in Claude Code, once per chat. **Figures in his meter's units:** any context figure a chat gives Ioustinos is the % of the model's full window, the number Paradev's meter shows (Claude: tokens used of 1M), never a % of the compaction point or «of the way» to it. Codex chats get no reminder in Paradev (Codex hooks do not run there) and compact natively at 50% of their model's window, so a Codex chat asks only on his word.
+**His word (2026-12-14, WOR-67):** no fresh chats. Every chat keeps its id and compacts in place: Claude at its
+compaction point (about 342k with `autoCompactWindow` 375000 in `~/.claude/settings.json`), Codex at its own
+(`~/.codex/config.toml`). The transcript is kept (Claude: `cleanupPeriodDays` 3650; Codex: the rollout file keeps the
+lines before «compacted»).
+- **The one reminder** (`context-watch.sh`, global, once per chat, also after a compaction): Claude at about 310k (31%)
+  of 1M, as Paradev's meter shows it; Codex at 50% of its model's window. Nothing else raises the question: no
+  self-check of the chat's own context, no ask at handoffs or at batch close, no ask on `BATCH CLOSED:`.
+- **The question «Compact this chat now?»:** **Compact now** first, **Keep going** second. The TM asks him, in two places
+  at once (his words: «both button and my page»): the native choice prompt, which names the chat (its route name), and
+  one item per chat on `FOR-IOUSTINOS.md` (added or updated, never doubled; moved to `DECISIONS-ARCHIVE.md` once he
+  answers). Never a browser page, an artifact or a web link. A lane or QA that gets the reminder sends the TM one line
+  (its route name and the percentage) and keeps working.
+- **Compact now:** he types `/compact` in that chat himself; it compacts in place. **Keep going:** nothing; the chat
+  compacts by itself later. No chat sends `/compact` for him: `paradev sessions send` takes only a chat id and a bare
+  command, and a queued command runs later, so nothing can make it reach the conversation he approved (QA, WOR-67,
+  batch tm-1214-o; the tests are in the Workflow Manager `docs/HARNESS.md` §10).
+- **Independent session, or a chat he talks to directly with no TM:** it asks him itself (native choice prompt and its
+  own page); on «Compact now» he types `/compact` there.
+- No fresh-chat ask, no replacement chat, no handoff for one, no rename to «ARC …». The `HANDOFF.md` routes stay.
+  After a compaction, a chat rereads its role file and its open ticket before it goes on.
+- The `fresh-chat` skill runs only when Ioustinos himself types `/fresh-chat`. Keep within the running-chat cap in the
+  Workflow Manager `docs/team/context-credits.md`.
+- **Figures in his meter's units:** any context figure a chat gives Ioustinos is the % of the model's full window, the
+  number Paradev's meter shows (Claude: tokens used of 1M), never a % of the compaction point.
 
-**QA and the TM
-change chats only between batches:** never in the middle of one; their fresh chat waits until the batch verdict is sent
-(a replaced chat forwards nothing).
-
-When the reminder arrives or he asks, the lane writes the handoff. At a verified close-out, or at a safe checkpoint if the batch cannot finish, record the ticket, branch and working folder, completed checks, pending reviews and approvals, and the next action. Prepare the exact first prompt for the replacement with the role kickoff and links to this state. Preserve open work and its owner.
-
-The TM presents one decision titled “Start a fresh [lane] chat?” with the reason and prepared handoff. Ask in two places at once (his words: «both button and my page»): the native choice prompt inside the Paradev chat (the tool per agent is named in `docs/team/TM.md` «Ask with a button»): one question, **Yes** first and **Keep this chat** second, so he approves with one click; and one item on `FOR-IOUSTINOS.md` with the reason and the handoff. Add or update that one item per lane, never a second one (the reminder comes once per chat, but he may also ask); move it to `DECISIONS-ARCHIVE.md` once he answers. Never use a browser page, an artifact or a web link for this decision. Wait for the submitted choice. Only if the chat has no choice prompt, accept the same answers as typed text in chat. The TM handles launch and routing without asking Ioustinos to compose, copy or paste anything. If he chooses to continue, keep the current route. On Yes, or when he types `/fresh-chat` at any time, run the `fresh-chat` skill: it writes the handoff, opens the replacement chat in the same lane and updates the routes.
-
-After approval, use the same lane and its agreed default or approved override. Start with the
-role's kickoff and a compact bootstrap pointing to project memory and the current state. Preserve
-the old transcript and link it where supported. Verify the replacement chat's identity, tools and model check («Start and route chats» step 4),
-then update the active route before assigning work. The old chat receives no new assignments; the new chat closes it
-once its ARC title shows, and the archiving chat closes swept duplicates the same way, both with
-`close-when-arc.sh` from the fresh-chat skill folder, in the background (`fresh-chat` §3-§5), so archived chats hold no memory.
-Keep within the running-chat cap in the Workflow Manager `docs/team/context-credits.md`.
-Use a fresh chat for this workflow so the completed batch's history does not refill the new context.
-
-Naming is automatic: `/fresh-chat` names the new chat, archives the outgoing one and any duplicate of the
-lane name (format and steps: `skills/fresh-chat/SKILL.md` §5). Never ask Ioustinos to rename.
-Leave workspace names stable. Verify the titles in `paradev sessions list`. If a rename fails, say
-so in one line; do not drive the desktop UI or a browser for it.
-The old chat's date is also written in the HANDOFF routes table, so the record stays correct either way.
