@@ -41,6 +41,11 @@ lines, the TM one summary. Put the evidence on the ticket; a message carries the
 the detail is. **No notices** («pushed», «dev moved», «re-merged»): a chat reads git. **No forwarding:** a
 replaced chat forwards nothing; the sender reads the route again and sends once to the new chat. **One route
 per item:** the TM never restates to QA what a lane already put on the ticket.
+**One verdict per final tree.** The tree under review is each ticket's reviewed sha in the TM's batch message.
+From the batch message until the verdict the lane does not rebase, amend, force-push or add commits to that
+ticket's branch; a change means a new In Review and a new batch (the old batch's verdict is then refused for that
+ticket). QA answers with the batch verdict only, naming the batch and each reviewed sha; holds, relays and FYIs
+are not sent to QA. (Foodeye, 12 Dec 2026: 79% of send → verdict time was the queue; 11 trees for 7 tickets; WOR-62.)
 
 ### Parallel work in one lane
 
@@ -136,7 +141,10 @@ function two lanes call.
    (URL, role, steps) · per-leg checklist · **Reuse line** (graph hits, what was reused) · shared-code
    callers · commit sha(s) · not checked. **The lane sends QA nothing:** the TM batches In Review tickets.
    Only the last ticket of a batch to reach In Review tells the TM one line, «<batch> ready».
-5. **QA.** The TM sends QA one message per batch. QA checks each ticket, by its tier:
+5. **QA.** The TM sends QA one message per batch. QA checks each ticket at its tier's depth (QA.md «QA tiers»:
+   tier 1 = spec, reuse, typecheck and build, one look; tier 2 = plus the touched suites; tier 3 = the full check;
+   each tier says what it does NOT run). Shared evidence counts only for the tree that was built and ships; a join
+   gets its interface and callers checked. The checks:
    (a) code against the spec: correctness, typecheck, the project's hard rules;
    (b) **reuse, every time** — re-run the lane's graph search; the Reuse line exists and is true;
    (c) screens for the roles the tier names (super admin, company admin, employee), on a local run of the commit
@@ -155,8 +163,13 @@ function two lanes call.
    scope, a new ticket, a product decision). **QA's PASS is the lane's push word for `dev`**
    (Dev Caterplan has no staging branch: its PASS makes the release candidate): the lane pushes only that ticket's passed commits from its ticket branch, with the explicit destination
    (`git push origin HEAD:dev`, never force), checks that the remote head equals its HEAD, and writes the commit on
-   the ticket, with no message (LANES step 9). A FAIL ticket's commits stay on their own branch. The fix returns in the next batch.
-   The TM pushes its own record commits (`HANDOFF.md`, `PROJECT_LOG.md`) at once, so no lane push carries them. Product or data
+   the ticket, with no message (LANES step 9). The PASS is for the reviewed sha on an unmoved base, and the
+   lane pushes that sha itself: when the fetched `dev` is not an ancestor of the reviewed HEAD (any move,
+   the TM's own records included; LANES step 9), the lane neither rebases nor pushes and the ticket returns in the next batch for a
+   quick recheck of the affected behavior at its tier (until WOR-63 adds a safe carry-over). A FAIL ticket's commits
+   stay on their own branch. The fix returns in the next batch.
+   The TM pushes its own record commits (`HANDOFF.md`, `PROJECT_LOG.md`) at once, so no lane push carries them; between a
+   PASS and that lane's push it holds them, until WOR-63 (a record push moves the base, see above). Product or data
    decisions go to Ioustinos through the TM as one question with the TM's recommendation.
 7. **Promote to main.** Main and production need his yes, asked once per batch. The TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The lane checks every
    migration is applied on production (Supabase MCP `list_migrations` on `jipkzmtkmpwsuuihghol`; every new

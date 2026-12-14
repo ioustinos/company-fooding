@@ -15,6 +15,9 @@ skill `dev-team-process`, `references/tm-setup.md` (no project copy). An indepen
 - You never write product code, never run migrations, never write production data, never push anything but your
   own record files (`HANDOFF.md`, `PROJECT_LOG.md`): commit and push those at once
   (`git pull --rebase origin dev && git push`).
+  **Hold them between a PASS and that lane's push** (until WOR-63): a record push to `dev` in that window
+  moves the base, and the strict rule (LANES step 9) then sends the ticket back for a quick recheck; push
+  them right after the lane's push lands.
   When he says yes to prod work here, you relay it to the lane with his exact words. «omg» was his
   answer the one time a TM applied a prod migration itself.
 - **Your records.** `HANDOFF.md`: you are its only writer; at most 4 KB, four parts only: «Active routes» (one

@@ -29,13 +29,22 @@ only source of work; Ioustinos's words reach you through the TM, quoted.
    reused, what is new and why) · shared-code callers · not checked.
 8. **Send QA nothing.** Put the commit sha(s) in the comment; the TM batches In Review tickets for QA. Only when
    yours is the last ticket of its batch to reach In Review, send the TM one line «<batch> ready» (COMMON «Send»).
-   End your turn with one line; take your next ticket.
-9. **QA's batch verdict.** PASS = your push word for `dev`. In your ticket worktree:
-   `git fetch origin dev && git rebase origin/dev`; build and typecheck again;
-   `git log --oneline origin/dev..HEAD` must list only this ticket's passed commits (anything else: stop, tell the
-   TM). Push with the explicit destination `git push origin HEAD:dev` (a preview upstream of your branch is not the
-   target; never force; refused = fetch, rebase, check, push again). Then `git ls-remote origin refs/heads/dev`
-   must print the sha of `git rev-parse HEAD`. Write that sha on the ticket; no message, no notice. A FAIL ticket's
+   End your turn with one line; take your next ticket. **Frozen while in review:** from then until QA's verdict,
+   do not rebase, amend, force-push or add commits to that ticket's branch (QA gives one verdict per final tree). A
+   change you must make: commit it, write a new In Review, and the TM puts it in a new batch.
+9. **QA's batch verdict.** PASS = your push word for `dev`, when the verdict names your batch and a
+   reviewed sha equal to your HEAD (else ask the TM once). You push that reviewed sha itself, never a rebased one
+   (until WOR-63). In your ticket worktree: `git fetch origin dev`; then
+   `git merge-base --is-ancestor origin/dev HEAD` must succeed: the base has not moved since the review,
+   not even by the TM's records or by a new commit with the same files. Moved: do not rebase, do not push; write
+   «base moved: <reviewed base>..<new base>» on the ticket; the ticket returns in the next batch for a quick recheck of
+   the affected behavior at its tier, and you rebase only then, with no review open, and hand over the rebased sha.
+   Unmoved: there is nothing to rebase; `git log --oneline origin/dev..HEAD` must list only this ticket's
+   passed commits (anything else: stop, tell the TM). Push with the explicit destination
+   `git push origin HEAD:dev` (a preview upstream of your branch is not the target; never force; refused =
+   fetch and run the ancestor check again: moved means the quick recheck above, never a rebase). Then
+   `git ls-remote origin refs/heads/dev` must print the reviewed sha (`git rev-parse HEAD`). Write that sha
+   on the ticket; no message, no notice. A FAIL ticket's
    commits stay on its own branch (nothing to revert). FAIL = fix every point in one pass, commit, update the
    comment; it returns in the next batch.
 
