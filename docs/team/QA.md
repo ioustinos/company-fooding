@@ -113,19 +113,24 @@ Check, and write what you could not check:
     reviewed sha(s)): first, once per batch, `K=$(mktemp -d)` and `bash $RC members "$K" --batch "<batch>" --repo .
     <ID>=<sha>[,<sha>] …` with every ticket of the batch message (docs-only ones too). It writes one batch file per
     ticket, `$K/<ID>.md`, with the commits and the batch's other tickets; that file is the ticket file below.
-  Then per ticket: `bash $RC scan . --batch "<batch>" --ticket <ticket file> --label "<ticket id>"` (it takes the
-  commits from the Batched line and compares the batch's other tickets). The code graph must be indexed (a scan
-  with «Code graph: off» or «not searched» rows cannot pass). Append its section to the ticket file unchanged and
-  answer every row: `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`. Search by job when the name says
-  little. For a tracker ticket, paste the answered section on that ticket (Linear comment, its `TASKS.md` entry).
-  A `twin:` row (a copy without a reason) or a new piece that should be a parameter of an existing one (TEAM-PROCESS
-  §3 «A parameter, not a copy») is a FAIL item. The gate (inside `team-msg.sh verdict` for ticket files; for tracker
-  tickets QA runs `bash $RC gate <ticket file> --batch "<batch>" --repo . --commits <its shas>` per ticket and sends
-  no verdict before every one exits 0) recomputes the definitions of those commits and refuses a section for other commits, a missing, extra or malformed row, a search that did not
-  run, a scan that did not compare the batch's other tickets, a look-alike cell that is not «none» or a list of hits,
-  an unanswered row, and a PASS over a twin. The scan searches a graph of the reviewed tree itself (every tracked file
+  Then per ticket, first `bash $RC needs . <its shas>`: exit 0 = code (scan, answer, gate below); exit 3 = docs only
+  (no scan, no section, no gate; it stays in `members` and in `map`, which names it exempt); any other exit = stop,
+  the batch is held (never read as «docs only»). Scan: `bash $RC scan . --batch "<batch>" --ticket <ticket file>
+  --label "<ticket id>"` (it takes the commits from the Batched line and compares the batch's other tickets). The code
+  graph must be indexed (a scan with «Code graph: off» or «not searched» rows cannot pass). Append its section to the
+  ticket file unchanged and answer every row: `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`. Search by
+  job when the name says little. For a tracker ticket, paste the answered section on that ticket (Linear comment, its
+  `TASKS.md` entry). A `twin:` row (a copy without a reason) or a new piece that should be a parameter of an existing
+  one (TEAM-PROCESS §3 «A parameter, not a copy») is a FAIL item. The gate recomputes the definitions of those
+  commits, refuses a section for other commits, a missing, extra or malformed row, a search that did not run, a scan
+  that did not compare the batch's other tickets, a look-alike cell that is not «none» or a list of hits and an
+  unanswered row, and prints «twins: N». **Ticket files:** it runs inside `team-msg.sh verdict`, which also refuses a
+  PASS over a twin. **Tracker tickets:** QA runs `bash $RC gate <ticket file> --batch "<batch>" --repo . --commits
+  <its shas>` for every code ticket itself. That gate has no verdict argument, so QA applies its result: «twins: N»
+  with N above 0 → that ticket's verdict is FAIL; «twins: 0» → the rest of QA decides; a gate exit other than 0 →
+  the batch is held and no verdict is sent. The scan searches a graph of the reviewed tree itself (every tracked file
   of the batch head, written from git; export-ignore does not hide one), lists every exact-name copy, and compares the
-  definitions of every ticket in the batch directly. A docs-only ticket needs no section.
+  definitions of every ticket in the batch directly.
   Before the verdict: `bash $RC map . --batch "<batch>" --head <batch head> <every ticket file of the batch>` (a
   partial list is refused; for ticket files the verdict checks that the map receipt names every member and commit). It
   checks every ticket the same way first (nothing changes if one fails; docs-only tickets are skipped), adds the map
