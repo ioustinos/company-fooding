@@ -85,7 +85,7 @@ export default function GroupsPage() {
       </div>
 
       {showForm && (
-        <FormSection title={L('Νέα ομάδα', 'New group')} sub={L('Ο κωδικός χρησιμοποιείται στο CSV import.', 'The code is used in CSV imports.')}>
+        <FormSection title={L('Νέα ομάδα', 'New group')} sub={L('Ο κωδικός χρησιμοποιείται στη στήλη group_code του CSV import.', 'The code is used in the group_code column of CSV imports.')}>
           <div className="grid md:grid-cols-3 gap-4">
             <Field label={L('Κωδικός', 'Code')} hint={L('Σύντομος, με κεφαλαία (π.χ. ENG)', 'Short, uppercase (e.g. ENG)')}>
               <input className={txtInputCls + ' font-mono uppercase'} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ENG" />
@@ -165,7 +165,7 @@ export default function GroupsPage() {
       </div>
 
       <div className="rounded-md bg-accent-soft/50 border border-accent/20 p-4 text-[13px] text-ink-soft leading-[20px]">
-        <b className="text-ink">{L('Υπόδειξη', 'Tip')}.</b> {L('Οι κωδικοί ομάδας (π.χ. ENG, SALES) μπορούν να χρησιμοποιηθούν στο CSV import. Η ομάδα ', 'Group codes (e.g. ENG, SALES) can be used in CSV import. The ')}<span className="num font-semibold">ALL</span>{L(' υπάρχει πάντα και περιέχει όλους τους ενεργούς εργαζόμενους.', ' group is always present and contains every active employee.')}
+        <b className="text-ink">{L('Υπόδειξη', 'Tip')}.</b> {L('Βάζετε έναν υπάλληλο σε ομάδα από τη σελίδα του (πεδίο «Ομάδα») ή στο CSV import με τη στήλη group_code (π.χ. ENG, SALES). Η ομάδα ', 'Put an employee in a group on their page («Group» field), or in CSV import with the group_code column (e.g. ENG, SALES). The ')}<span className="num font-semibold">ALL</span>{L(' υπάρχει πάντα και περιέχει όλους τους ενεργούς εργαζόμενους.', ' group is always present and contains every active employee.')}
       </div>
     </section>
   )

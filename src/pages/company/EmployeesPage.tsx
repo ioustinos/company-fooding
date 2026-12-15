@@ -10,6 +10,7 @@ type Employee = {
   id: string; display_name: string; email: string | null
   external_ref: string | null; status: string
   group_id: string | null
+  group_code?: string | null; group_name_el?: string | null; group_name_en?: string | null
   office_label_el: string | null; office_label_en: string | null
   benefits_count: number; spend: number; cancelled_count?: number
 }
@@ -152,8 +153,8 @@ export default function EmployeesPage() {
         <div className="flex items-center gap-2">
           <Btn variant="secondary" size="md" onClick={() => downloadCsv(
             `employees-${new Date().toISOString().slice(0, 10)}.csv`,
-            ['display_name', 'email', 'voucher_code', 'office', 'status', 'active_benefits', 'lifetime_used_eur'],
-            filtered.map((e) => [e.display_name, e.email ?? '', e.external_ref ?? '', (lang === 'el' ? e.office_label_el : e.office_label_en) ?? '', e.status, e.benefits_count ?? 0, ((e.spend ?? 0) / 100).toFixed(2)]),
+            ['display_name', 'email', 'voucher_code', 'office', 'group', 'status', 'active_benefits', 'lifetime_used_eur'],
+            filtered.map((e) => [e.display_name, e.email ?? '', e.external_ref ?? '', (lang === 'el' ? e.office_label_el : e.office_label_en) ?? '', e.group_code ?? '', e.status, e.benefits_count ?? 0, ((e.spend ?? 0) / 100).toFixed(2)]),
           )}><Icon name="file" /><span>{L('Εξαγωγή CSV', 'Export CSV')}</span></Btn>
           <Link to="/company/employees/new?mode=csv">
             <Btn variant="secondary" size="md"><Icon name="file" /><span>{L('Εισαγωγή CSV', 'Import CSV')}</span></Btn>
@@ -214,6 +215,7 @@ export default function EmployeesPage() {
                 </th>
                 <th className="px-5 py-3 cursor-pointer select-none" onClick={() => setSortBy('name')}>{L('Όνομα', 'Name')}{sortBy === 'name' && ' ↓'}</th>
                 <th className="px-5 py-3">{L('Γραφείο', 'Office')}</th>
+                <th className="px-5 py-3">{L('Ομάδα', 'Group')}</th>
                 <th className="px-5 py-3 text-center cursor-pointer select-none" onClick={() => setSortBy('benefits')}>{L('Παροχές', 'Benefits')}{sortBy === 'benefits' && ' ↓'}</th>
                 <th className="px-5 py-3 text-right cursor-pointer select-none" onClick={() => setSortBy('spend')}>{L('Χρήση', 'Used')}{sortBy === 'spend' && ' ↓'}</th>
                 <th className="px-5 py-3">{L('Κατάσταση', 'Status')}</th>
@@ -248,6 +250,11 @@ export default function EmployeesPage() {
                       </div>
                     </td>
                     <td className="px-5 py-3 text-ink-soft text-[13px]">{office || '—'}</td>
+                    <td className="px-5 py-3 text-[13px]">
+                      {e.group_code
+                        ? <span title={(lang === 'el' ? e.group_name_el : e.group_name_en) ?? undefined}><Pill tone="neutral">{e.group_code}</Pill></span>
+                        : <span className="text-ink-faint">—</span>}
+                    </td>
                     <td className="px-5 py-3 text-center">
                       <span className={`inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-xs text-[12px] font-semibold num ${e.benefits_count > 0 ? 'bg-brand-soft text-brand' : 'bg-bg text-ink-faint'}`}>{e.benefits_count ?? 0}</span>
                     </td>

@@ -1,9 +1,10 @@
 // cf-employees — list, create (single + bulk), edit/deactivate employees.
 //
 // GET   /api/cf-employees?companyId=<uuid>                 → list
-// POST  /api/cf-employees  { companyId, display_name, email?, external_ref? }   → create one
-// POST  /api/cf-employees  { companyId, rows: [{display_name,email?,external_ref?}] } → bulk
-// PATCH /api/cf-employees  { id, display_name?, email?, external_ref?, status? }  → edit/deactivate
+// POST  /api/cf-employees  { companyId, display_name, email?, external_ref?, group_id? }   → create one
+// POST  /api/cf-employees  { companyId, rows: [{display_name,email?,external_ref?,group_code?}] } → bulk
+// PATCH /api/cf-employees  { id, display_name?, email?, external_ref?, status?, group_id? (null = no group) }  → edit/deactivate
+//   - group_id (CF-122): must be an active, non-system group of the employee's company.
 //   - super_admin → any company (companyId required for create); company_admin → own
 //
 // Writes via service role; authz enforced here.
@@ -15,7 +16,18 @@ import { supabaseAdmin } from './_shared/supabaseAdmin'
 import { isCancelled, selectAll } from './_shared/orders'
 import { logActivity } from './_shared/activity'
 
-type InRow = { display_name?: string; email?: string; external_ref?: string }
+type InRow = { display_name?: string; email?: string; external_ref?: string; group_id?: string | null; group_code?: string }
+
+// CF-122: a group can be set on an employee only if it is an active, non-system
+// group of THAT company. Returns an error message, or null when it is fine.
+type Sb = ReturnType<typeof supabaseAdmin>
+async function groupProblem(sb: Sb, companyId: string, groupId: string): Promise<string | null> {
+  const { data: g } = await sb.from('groups').select('company_id, status, is_system').eq('id', groupId).maybeSingle()
+  if (!g || g.company_id !== companyId) return 'group not found in this company'
+  if (g.is_system) return 'The system group cannot be assigned to a person'
+  if (g.status !== 'active') return 'group is not active'
+  return null
+}
 
 export default async (req: Request, _ctx: Context) => {
   try {
@@ -81,6 +93,13 @@ export default async (req: Request, _ctx: Context) => {
       const emps = (data ?? []) as unknown as Array<{ id: string; default_office_id: string | null; company_offices: { label_el: string | null; label_en: string | null } | null } & Record<string, unknown>>
 
       if (emps.length > 0) {
+        // CF-122: group label per employee (separate read of `groups`; an embed would follow the FK to another table)
+        const { data: gRows } = await sb.from('groups').select('id, code, name_el, name_en').eq('company_id', companyId)
+        const groupById = new Map(((gRows ?? []) as Array<{ id: string; code: string; name_el: string; name_en: string }>).map((g) => [g.id, g]))
+        for (const e of emps as Array<Record<string, unknown>>) {
+          const g = e.group_id ? groupById.get(e.group_id as string) : undefined
+          e.group_code = g?.code ?? null; e.group_name_el = g?.name_el ?? null; e.group_name_en = g?.name_en ?? null
+        }
         const ids = emps.map((e) => e.id)
         // active benefit assignments per employee
         const { data: aRows } = await sb.from('benefit_assignments')
@@ -129,14 +148,30 @@ export default async (req: Request, _ctx: Context) => {
         external_ref: r.external_ref?.trim() || null,
         default_office_id: officeId,
         status: 'active',
+        group_id: (r.group_id || null) as string | null,
       })
 
       // BULK
       if (Array.isArray(body.rows)) {
-        const valid = body.rows.map(toRow).filter((r) => r.display_name)
-        if (valid.length === 0) return badRequest('No valid rows (display_name required on each)')
-        // upsert on (company_id, lower(external_ref)) would be ideal; insert + skip dups
+        // CF-122: optional group_code per row → group id. An unknown code is reported for that row
+        // and the row is NOT imported (never silently dropped, never placed in the wrong group).
+        const { data: gRows } = await sb.from('groups').select('id, code').eq('company_id', companyId).eq('status', 'active').eq('is_system', false)
+        const groupByCode = new Map(((gRows ?? []) as Array<{ id: string; code: string }>).map((g) => [g.code.toUpperCase(), g.id]))
         const results = { inserted: 0, skipped: 0, errors: [] as string[] }
+        const valid: ReturnType<typeof toRow>[] = []
+        for (const inRow of body.rows) {
+          const row = toRow(inRow)
+          if (!row.display_name) continue
+          const code = (inRow.group_code ?? '').trim().toUpperCase()
+          if (code) {
+            const gid = groupByCode.get(code)
+            if (!gid) { results.errors.push(`${row.display_name}: unknown group code «${inRow.group_code!.trim()}»`); continue }
+            row.group_id = gid
+          }
+          valid.push(row)
+        }
+        if (valid.length === 0 && results.errors.length === 0) return badRequest('No valid rows (display_name required on each)')
+        // upsert on (company_id, lower(external_ref)) would be ideal; insert + skip dups
         for (const r of valid) {
           const { error } = await sb.from('employees').insert(r)
           if (error) {
@@ -158,8 +193,9 @@ export default async (req: Request, _ctx: Context) => {
       // SINGLE
       const row = toRow(body)
       if (!row.display_name) return badRequest('display_name required')
+      if (row.group_id) { const p = await groupProblem(sb, companyId, row.group_id); if (p) return badRequest(p) }
       const { data, error } = await sb.from('employees').insert(row)
-        .select('id, display_name, email, external_ref, status').single()
+        .select('id, display_name, email, external_ref, status, group_id').single()
       if (error) {
         if (error.code === '23505' || error.message.includes('duplicate')) {
           return badRequest('An employee with that email or voucher code already exists in this company')
@@ -176,7 +212,7 @@ export default async (req: Request, _ctx: Context) => {
 
     if (req.method === 'PATCH') {
       const b = (await req.json().catch(() => ({}))) as
-        { id?: string; display_name?: string; email?: string; external_ref?: string; status?: string }
+        { id?: string; display_name?: string; email?: string; external_ref?: string; status?: string; group_id?: string | null }
       if (!b.id) return badRequest('id required')
 
       // Read current state up-front so we can both auth-check the company
@@ -184,7 +220,7 @@ export default async (req: Request, _ctx: Context) => {
       // field on save, so we can't trust the body alone — we'd fire
       // 'employee.activated' on every tweak).
       const { data: before } = await sb.from('employees')
-        .select('company_id, status, display_name, email, external_ref')
+        .select('company_id, status, display_name, email, external_ref, group_id')
         .eq('id', b.id).maybeSingle()
       if (!before) return badRequest('employee not found')
       if (caller.role === 'company_admin' && before.company_id !== caller.companyId) return forbidden('Not your employee')
@@ -194,6 +230,15 @@ export default async (req: Request, _ctx: Context) => {
       if (b.email !== undefined) patch.email = b.email.trim() || null
       if (b.external_ref !== undefined) patch.external_ref = b.external_ref.trim() || null
       if (b.status !== undefined) { if (!['active', 'inactive'].includes(b.status)) return badRequest('status must be active|inactive'); patch.status = b.status }
+      // CF-122: group_id (null = no group). The screen re-sends every field on save, so a group is
+      // checked only when it CHANGES (an employee may stay in a group that was archived later).
+      if (b.group_id !== undefined) {
+        const gid = b.group_id || null
+        if (gid !== (before.group_id ?? null)) {
+          if (gid) { const p = await groupProblem(sb, before.company_id, gid); if (p) return badRequest(p) }
+          patch.group_id = gid
+        }
+      }
       if (Object.keys(patch).length === 0) return badRequest('nothing to update')
 
       const { data, error } = await sb.from('employees').update(patch).eq('id', b.id)
@@ -220,10 +265,16 @@ export default async (req: Request, _ctx: Context) => {
         diffs.push({ field: 'email', before: before.email ?? '', after: (patch.email as string) ?? '' })
       if (patch.external_ref !== undefined && patch.external_ref !== before.external_ref)
         diffs.push({ field: 'voucher', before: before.external_ref ?? '', after: (patch.external_ref as string) ?? '' })
+      if (patch.group_id !== undefined && patch.group_id !== (before.group_id ?? null)) {
+        const ids = [before.group_id, patch.group_id].filter(Boolean) as string[]
+        const { data: gs } = ids.length ? await sb.from('groups').select('id, code').in('id', ids) : { data: [] }
+        const codeOf = new Map(((gs ?? []) as Array<{ id: string; code: string }>).map((g) => [g.id, g.code]))
+        diffs.push({ field: 'group', before: before.group_id ? (codeOf.get(before.group_id) ?? '') : '', after: patch.group_id ? (codeOf.get(patch.group_id) ?? '') : '' })
+      }
       const statusChanged = patch.status !== undefined && patch.status !== before.status
 
-      const labelEl = (f: string) => f === 'name' ? 'όνομα' : f === 'email' ? 'email' : 'κωδικός voucher'
-      const labelEn = (f: string) => f === 'name' ? 'name' : f === 'email' ? 'email' : 'voucher code'
+      const labelEl = (f: string) => f === 'name' ? 'όνομα' : f === 'email' ? 'email' : f === 'group' ? 'ομάδα' : 'κωδικός voucher'
+      const labelEn = (f: string) => f === 'name' ? 'name' : f === 'email' ? 'email' : f === 'group' ? 'group' : 'voucher code'
 
       let kind: 'employee.activated' | 'employee.deactivated' | 'employee.updated' | null = null
       let summary_el = '', summary_en = ''

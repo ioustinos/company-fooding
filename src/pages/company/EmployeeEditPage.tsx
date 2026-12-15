@@ -3,14 +3,15 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useCompanyStore } from '../../store/useCompanyStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Icon, Btn, FormSection, Field, Pill, txtInputCls, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
+import { Icon, Btn, FormSection, Field, Pill, txtInputCls, selectCls, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
 
 type Mode = 'one' | 'csv'
-type Employee = { id: string; display_name: string; email: string | null; external_ref: string | null; status: string; office?: { label_el: string | null; label_en: string | null } | null }
+type Employee = { id: string; display_name: string; email: string | null; external_ref: string | null; status: string; group_id?: string | null; office?: { label_el: string | null; label_en: string | null } | null }
 type Assignment = {
   id: string; benefit_id: string; assigned_at: string; gonnaorder_voucher_code: string | null
   benefits: { name_el: string; name_en: string; credit_amount: number; status: string; benefit_rules?: { topup_cadence: string } | { topup_cadence: string }[] | null } | null
 }
+type GroupLite = { id: string; code: string; name_el: string; name_en: string; status: string; is_system: boolean }
 type Order = { id: string; status?: string | null; delivery_date: string | null; subtotal: number; benefit_applied: number; topup_amount: number; vendors: { name: string } | null }
 
 export default function EmployeeEditPage() {
@@ -33,6 +34,8 @@ export default function EmployeeEditPage() {
   const [voucher, setVoucher] = useState('')
   const [status, setStatus] = useState<'active' | 'inactive'>('active')
   const [office, setOffice] = useState<string | null>(null)
+  const [groupId, setGroupId] = useState('')            // '' = no group (CF-122)
+  const [groups, setGroups] = useState<GroupLite[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(isEdit)
@@ -66,6 +69,7 @@ export default function EmployeeEditPage() {
       setVoucher(e.external_ref || '')
       setStatus(e.status === 'active' ? 'active' : 'inactive')
       setOffice(lang === 'el' ? (e.office?.label_el ?? null) : (e.office?.label_en ?? null))
+      setGroupId(e.group_id ?? '')
       setAssignments(d.assignments ?? [])
       setOrders(d.orders ?? [])
       setDirty(false)
@@ -73,6 +77,21 @@ export default function EmployeeEditPage() {
     finally { setLoading(false) }
   }
   useEffect(() => { void loadDetail() /* eslint-disable-next-line */ }, [token, isEdit, id, lang])
+
+  // Groups of this company for the «Group» select (CF-122). Reuses GET /api/cf-groups.
+  useEffect(() => {
+    if (!token || !selectedId) return
+    ;(async () => {
+      try {
+        const r = await fetch(`/api/cf-groups?companyId=${selectedId}`, { headers: { authorization: `Bearer ${token}` } })
+        if (!r.ok) return
+        const d = await r.json()
+        setGroups(d.groups ?? [])
+      } catch { /* non-fatal; the select shows only «No group» */ }
+    })()
+  }, [token, selectedId])
+  // Assignable = active, not the system group ALL; plus the person's current group even if archived (so it does not vanish).
+  const groupOptions = groups.filter((g) => !g.is_system && (g.status === 'active' || g.id === groupId))
 
   // Load active benefits for this company so the picker can offer them.
   useEffect(() => {
@@ -138,8 +157,8 @@ export default function EmployeeEditPage() {
     setSaving(true); setErr(null)
     try {
       const payload = isEdit
-        ? { id, display_name: name, email: email || '', external_ref: voucher || empId || '', status }
-        : { companyId: selectedId, display_name: name, email: email || undefined, external_ref: voucher || empId || undefined }
+        ? { id, display_name: name, email: email || '', external_ref: voucher || empId || '', status, group_id: groupId || null }
+        : { companyId: selectedId, display_name: name, email: email || undefined, external_ref: voucher || empId || undefined, group_id: groupId || undefined }
       const r = await fetch('/api/cf-employees', {
         method: isEdit ? 'PATCH' : 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -154,10 +173,10 @@ export default function EmployeeEditPage() {
 
   function downloadSampleCsv() {
     const sample = [
-      'display_name,email,employee_id',
-      'Μαρία Παπαδοπούλου,maria.p@acme.gr,HR-0001',
-      'Γιώργος Αθανασίου,giorgos.a@acme.gr,HR-0002',
-      'Νίκος Παππάς,,HR-0042',
+      'display_name,email,employee_id,group_code',
+      'Μαρία Παπαδοπούλου,maria.p@acme.gr,HR-0001,ENG',
+      'Γιώργος Αθανασίου,giorgos.a@acme.gr,HR-0002,SALES',
+      'Νίκος Παππάς,,HR-0042,',
     ].join('\n')
     const blob = new Blob([sample], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -173,8 +192,8 @@ export default function EmployeeEditPage() {
     // skip a header row if it looks like one
     const start = /display_name/i.test(lines[0]) ? 1 : 0
     const parsed = lines.slice(start).map((line) => {
-      const [display_name, em, eid] = line.split(',').map((s) => (s ?? '').trim())
-      return { display_name, email: em || undefined, external_ref: eid || undefined }
+      const [display_name, em, eid, gcode] = line.split(',').map((s) => (s ?? '').trim())
+      return { display_name, email: em || undefined, external_ref: eid || undefined, group_code: gcode || undefined }
     }).filter((r) => r.display_name)
     if (parsed.length === 0) { setBulkMsg(L('Καμία έγκυρη γραμμή', 'No valid rows')); return }
     setBulkBusy(true); setBulkMsg(null)
@@ -187,8 +206,13 @@ export default function EmployeeEditPage() {
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
       const b = d.bulk
-      setBulkMsg(L(`Προστέθηκαν ${b.inserted}, παραλείφθηκαν ${b.skipped}`, `Added ${b.inserted}, skipped ${b.skipped}`))
-      if (b.inserted > 0) setTimeout(() => navigate('/company/employees'), 800)
+      const errs: string[] = b.errors ?? []
+      const base = L(`Προστέθηκαν ${b.inserted}, παραλείφθηκαν ${b.skipped}`, `Added ${b.inserted}, skipped ${b.skipped}`)
+      // Rows with a problem (e.g. an unknown group code) are NOT imported; say which, so they can be fixed and re-sent.
+      setBulkMsg(errs.length
+        ? `${base}. ${L(`${errs.length} γραμμές δεν εισήχθησαν:`, `${errs.length} rows were not imported:`)}\n${errs.slice(0, 10).join('\n')}${errs.length > 10 ? '\n…' : ''}`
+        : base)
+      if (b.inserted > 0 && errs.length === 0) setTimeout(() => navigate('/company/employees'), 800)
     } catch (e) { setBulkMsg(friendlyError(e, lang)) }
     finally { setBulkBusy(false) }
   }
@@ -244,6 +268,14 @@ export default function EmployeeEditPage() {
                 </Field>
                 <Field label={L('Κωδικός εργαζομένου (HR)', 'Employee ID (HR)')} hint={L('Βοηθά στο matching με payroll.', 'Helps match against payroll.')}>
                   <input className={txtInputCls} value={empId} onChange={(e) => { setEmpId(e.target.value); touch() }} placeholder="HR-0042" />
+                </Field>
+                <Field label={L('Ομάδα', 'Group')} hint={L('Προαιρετικό. Οι ομάδες φτιάχνονται στο «Ομάδες».', 'Optional. Groups are created under «Groups».')}>
+                  <select className={selectCls} value={groupId} onChange={(e) => { setGroupId(e.target.value); touch() }}>
+                    <option value="">{L('Καμία ομάδα', 'No group')}</option>
+                    {groupOptions.map((g) => (
+                      <option key={g.id} value={g.id}>{g.code} — {lang === 'el' ? g.name_el : g.name_en}{g.status !== 'active' ? ` (${L('αρχειοθετημένη', 'archived')})` : ''}</option>
+                    ))}
+                  </select>
                 </Field>
               </div>
             </FormSection>
@@ -394,18 +426,18 @@ export default function EmployeeEditPage() {
 
             <FormSection title={L('Μορφή αρχείου', 'File format')} sub={L('Πρώτη γραμμή = headers (προαιρετικά). Στήλες:', 'First row = headers (optional). Columns:')}>
               <div className="bg-bg/50 border border-line rounded p-4 text-[12.5px] font-mono leading-[18px] text-ink-soft overflow-x-auto">
-                <div><span className="text-ink font-semibold">display_name</span>,<span className="text-ink font-semibold">email</span>,employee_id</div>
-                <div className="mt-1.5">Μαρία Παπαδοπούλου,maria.p@acme.gr,HR-0001</div>
-                <div>Γιώργος Αθανασίου,giorgos.a@acme.gr,HR-0002</div>
+                <div><span className="text-ink font-semibold">display_name</span>,<span className="text-ink font-semibold">email</span>,employee_id,group_code</div>
+                <div className="mt-1.5">Μαρία Παπαδοπούλου,maria.p@acme.gr,HR-0001,ENG</div>
+                <div>Γιώργος Αθανασίου,giorgos.a@acme.gr,HR-0002,SALES</div>
               </div>
-              <p className="mt-3 text-[12.5px] text-ink-soft">{L('Υποχρεωτικό:', 'Required:')} <span className="font-mono text-ink">display_name</span>. {L('Προαιρετικά:', 'Optional:')} <span className="font-mono text-ink">email</span>, <span className="font-mono text-ink">employee_id</span> (γίνεται voucher).</p>
+              <p className="mt-3 text-[12.5px] text-ink-soft">{L('Υποχρεωτικό:', 'Required:')} <span className="font-mono text-ink">display_name</span>. {L('Προαιρετικά:', 'Optional:')} <span className="font-mono text-ink">email</span>, <span className="font-mono text-ink">employee_id</span> (γίνεται voucher), <span className="font-mono text-ink">group_code</span> ({L('κωδικός ομάδας από τη σελίδα «Ομάδες»· άγνωστος κωδικός = η γραμμή δεν εισάγεται και αναφέρεται', 'a group code from the «Groups» page; an unknown code = the row is not imported and is reported')}). {L('Αρχεία με 3 στήλες λειτουργούν κανονικά.', 'Files with 3 columns still work.')}</p>
             </FormSection>
 
             <FormSection title={L('Επικόλληση CSV', 'Paste CSV')} sub={L('Επικολλήστε τις γραμμές απευθείας εδώ.', 'Paste the rows directly here.')}>
               <textarea rows={10} value={csv} onChange={(e) => setCsv(e.target.value)}
-                placeholder={'display_name,email,employee_id\nΜαρία Παπαδοπούλου,maria@acme.gr,HR-001\nΓιώργος Αντωνίου,,HR-002'}
+                placeholder={'display_name,email,employee_id,group_code\nΜαρία Παπαδοπούλου,maria@acme.gr,HR-001,ENG\nΓιώργος Αντωνίου,,HR-002,'}
                 className="w-full px-3 py-2 bg-surface border border-line rounded-xs text-[13px] font-mono placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" />
-              {bulkMsg && <div className="mt-3 text-sm text-ink-soft">{bulkMsg}</div>}
+              {bulkMsg && <div className="mt-3 text-sm text-ink-soft whitespace-pre-line">{bulkMsg}</div>}
             </FormSection>
           </>
         )}
