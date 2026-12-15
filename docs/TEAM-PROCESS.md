@@ -63,7 +63,7 @@ for parallel work; other files point here. Three ways, nothing else:
   Claude Code: a background helper agent. Codex: only where its build has helper agents; otherwise
   QA works in order.
 - **A second QA chat** «Orexis · QA 2», when the queue stays long. Only on Ioustinos's yes (button
-  and page item, as for a fresh chat). Same kickoff, its own HANDOFF route row. The TM names on each
+    and page item). Same kickoff, its own HANDOFF route row. The TM names on each
   ticket which QA gets it, in a `qa:` line. `docs/REUSE-MAP.md` keeps one writer: QA 2 puts its map
   rows in its verdict and QA adds them.
 - **A second dev chat** «Orexis · Dev <Lane> 2», only when the two tickets' **Touches** do not
@@ -91,7 +91,7 @@ definition; other files point here.
 - **Files:** its row in the HANDOFF «Active routes» table names the files it works on (TEAM-CHATS
   «Independent session»). The TM checks that row before it gives a file to a lane; a shared file is still held by one chat at a time.
 - **All other rules apply:** code graph and reuse first, shared files, stage exact paths, ticket
-  titles, writing style, context checks and fresh chats (it asks him itself, with the button).
+    titles, writing style, and no fresh chats (it compacts in place, §6; it asks him «Compact this chat now?» itself).
 - **End:** on his word or when the work is closed. It writes a close-out note to the TM (what shipped,
   what is still open); the TM logs it, moves open items to `FOR-IOUSTINOS.md` and removes its HANDOFF row.
 
@@ -235,7 +235,9 @@ function two lanes call.
   counts, `admin_search_players_all`), each a copy for one new filter. One used limit 8, another limit
   25 with a different order, so a player showed on one screen and not on the other. They became ONE
   function; the real differences became four parameters. Reminder at write time: the `reuse-watch.sh`
-  hook (Claude Code), installed by the dev-team-process skill.
+    hook (Claude Code), installed by the dev-team-process skill. **The check:** QA runs `reuse-check.sh` on each
+  batch's git diff (every route: tool, shell script, Codex), answers every new definition (reused / twin / new
+  with a reason), and writes the map rows before the verdict; a twin without a reason is a FAIL (QA prompt (b)).
 - **Shared folder.** The `company-fooding` checkout is shared; every ticket is built and committed on its own branch
   in its own worktree (LANES step 6), never on a shared branch; Dev Caterplan keeps its own worktree. Stage exact
   paths only. Push only as LANES step 9 says. Never
@@ -286,12 +288,22 @@ function two lanes call.
   (`cat .env.local`, `grep KEY .env`). A script that reads command lines and prints only a pid, a port
   or a yes/no is fine. Helpers inherit this: say so in their prompt. A secret shows in output anyway →
   stop, tell the TM at once; rotating it is Ioustinos's decision.
-- **No approval prompts from lane commands.** Claude Code asks him to approve a `shell -c` line that
-  deletes files and that it cannot check (an `rm` inside a compound line), even in Full access mode, and
-  the lane stops until he clicks (2026-12-05). A multi-step test goes into a script file in the
-  scratchpad and runs as `bash <file>`. A fresh folder comes from `mktemp -d`, never from `rm -rf` and
-  recreate. No `rm` inside a compound one-liner; never `cd X && …; rm …` (the `rm` runs even when the
-  `cd` fails). Helpers inherit this: say so in their prompt.
+- **No approval prompts from lane commands.** These line shapes **can** stop the lane for his click, even
+  in Full access (bypass) mode (transcripts 1–10 Dec 2026, ticket «Approval prompts keep blocking his work»,
+  WOR-56; aggregates in the Workflow Manager's `docs/CONNECTORS.md`):
+  (a) an `rm` inside a compound line (`cd X && …; rm …`; the `rm` also runs when the `cd` fails); recorded;
+  (b) a line Claude Code cannot check: a sourced file (`. .env.local`) or a variable expanded into the command
+  («A variable in this command can't be checked before it runs»). Two such cases had no recorded cause (inferred
+  from the shape); three Foodeye lines that sourced `.env.local` also matched a recorded project `ask`;
+  (c) a `cd` outside the working folders (recorded), or a `cd` in a subshell next to a heredoc fed to an
+  interpreter (recorded as the delete check, with no `rm` in the line).
+  **Remedy for already-authorized work:** put the steps in a script file in the scratchpad and run it as
+  `bash <file>`; a fresh folder comes from `mktemp -d`, never from `rm -rf` and recreate; use `git -C <dir>`
+  and absolute paths instead of `cd`. A secret comes from the env file inside the script, never as an argument.
+  **Not a way around an `ask`:** a project's `ask` rules (a real `supabase db push`, for example) are his
+  deliberate approvals. Never wrap such a command in a script, a variable or `bash -c` to dodge its prompt;
+  that prompt is meant. A Foodeye migration dry run keeps its prompt too (it reads the one production
+  database; his decision 2026-12-13). Helpers inherit this rule: say so in their prompt.
 - **Turns stay short.** Messages sent to a chat wait in a queue while its turn runs (2026-12-04: one TM
   turn ran 92 minutes and 8 messages waited behind it). Rule 1 holds for every chat; rules 2 and 3 are
   the TM's. (1) **A turn never waits.** No `sleep`, no polling, no waiting inside the turn for a
@@ -352,12 +364,11 @@ Verify tools and routes before picking up work.
 
 ## 6 · Close a batch
 
-When context is tight, report it early and keep related work in the current chat until the
-batch is complete and verified. Capture durable lessons, summarize the result and verification,
-and ask Ioustinos whether to continue this chat or start a fresh chat in the same lane. Wait for
-approval. Start the new chat with its role kickoff and project state, and preserve the old
-transcript. Follow TEAM-CHATS for the full procedure.
+At a verified close-out, capture durable lessons and summarize the result and verification. No fresh chats (his
+word, WOR-67): every chat keeps its id and compacts in place, and the transcript is kept. No chat asks for a fresh
+chat, starts a replacement or renames a chat to «ARC …». The hook's one reminder brings the question «Compact this
+chat now?» («Compact now»: he types `/compact` in that chat; «Keep going»: it compacts by itself later). The
+`fresh-chat` skill runs only when Ioustinos himself types `/fresh-chat`. TEAM-CHATS «Chats compact in place».
 
 **Batch marker.** When a batch, epic or release is verified and closed, the TM (or the lane that closed it)
-writes one line in its reply: `BATCH CLOSED: <short name>`. It is a log line only: it never starts a fresh-chat ask
-(point 101, 2026-12-11). Write it only at a true close-out, never mid-work.
+writes one line in its reply: `BATCH CLOSED: <short name>`. It is a log line only. Write it only at a true close-out, never mid-work.

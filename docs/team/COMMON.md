@@ -55,8 +55,11 @@ Every team chat (TM, lanes, QA) reads this at start, then its role file. The ful
   comment) and Done. No per-step comments.
 
 ## Context
-Never ask for a fresh chat on your own: only when the hook's one reminder arrives (Claude: about 310k (31%) of 1M, points 101 and 102) or when Ioustinos says so (TEAM-CHATS «Close a batch»).
-A fresh chat goes through the TM (TEAM-CHATS «Close a batch», skill `fresh-chat`); QA and the TM only between
-batches, after the batch verdict is sent.
+No fresh chats (his word, WOR-67): every chat keeps its id and compacts in place; the transcript is kept. Never ask
+for a fresh chat, never start a replacement chat, never rename a chat to «ARC …». The hook's one reminder (Claude:
+about 310k (31%) of 1M; Codex: 50% of its window) brings the question «Compact this chat now?»: a lane
+or QA sends the TM one line (route name, percentage) and keeps working; the TM asks him; on «Compact now» he types
+`/compact` in that chat himself. No chat sends `/compact` for him (TEAM-CHATS «Chats compact in place»). The `fresh-chat` skill runs only when Ioustinos himself types
+`/fresh-chat`.
 
 Write short, plain sentences; the answer first.

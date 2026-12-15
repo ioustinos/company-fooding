@@ -104,10 +104,43 @@ also after a FAIL, and name what you closed in the report. Every helper prompt c
 
 Check, and write what you could not check:
 - **(a) Spec:** does it do what the ticket asks? Correctness, typecheck, build, the project's hard rules.
-- **(b) Reuse, every time:** re-run the lane's graph search, by name AND by job; look up the job's row with
-  `grep -n -i '<topic>' docs/REUSE-MAP.md` (one row, not the whole map). Is the Reuse line
-  there and true? A new piece that should be a parameter of an existing one is a FAIL item
-  (TEAM-PROCESS §3 «A parameter, not a copy»). Add the map row for every new piece the lane names.
+- **(b) Reuse, every time, from the batch diff** (it sees every change: tool, shell script or Codex). The script:
+  `RC=~/.claude/skills/dev-team-process/references/reuse-check.sh` (Codex: `~/.agents/skills/…`). Run it after every
+  ticket of the batch is in-review (never while the devs work on it). The ticket file it reads:
+  - **Tickets as files** (`inbox/`, sent with `team-msg.sh batch`): the ticket file itself; its Batched line names the
+    commits and the batch's other tickets.
+  - **Tickets in a tracker** (Linear, one `docs/TASKS.md`; the TM's batch message names each ticket ID and its
+    reviewed sha(s)): first, once per batch, `K=$(mktemp -d)` and `bash $RC members "$K" --batch "<batch>" --repo .
+    <ID>=<sha>[,<sha>] …` with every ticket of the batch message (docs-only ones too). It writes one batch file per
+    ticket, `$K/<ID>.md`, with the commits and the batch's other tickets; that file is the ticket file below.
+  Then per ticket, first `bash $RC needs . <its shas>`: exit 0 = code (scan, answer, gate below); exit 3 = docs only
+  (no scan, no section, no gate; it stays in `members` and in `map`, which names it exempt); any other exit = stop,
+  the batch is held (never read as «docs only»). Scan: `bash $RC scan . --batch "<batch>" --ticket <ticket file>
+  --label "<ticket id>"` (it takes the commits from the Batched line and compares the batch's other tickets). The code
+  graph must be indexed (a scan with «Code graph: off» or «not searched» rows cannot pass). Append its section to the
+  ticket file unchanged and answer every row: `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`. Search by
+  job when the name says little. For a tracker ticket, paste the answered section on that ticket (Linear comment, its
+  `TASKS.md` entry). A `twin:` row (a copy without a reason) or a new piece that should be a parameter of an existing
+  one (TEAM-PROCESS §3 «A parameter, not a copy») is a FAIL item. The gate recomputes the definitions of those
+  commits, refuses a section for other commits, a missing, extra or malformed row, a search that did not run, a scan
+  that did not compare the batch's other tickets, a look-alike cell that is not «none» or a list of hits and an
+  unanswered row, and prints «twins: N». **Ticket files:** it runs inside `team-msg.sh verdict`, which also refuses a
+  PASS over a twin. **Tracker tickets:** QA runs `bash $RC gate <ticket file> --batch "<batch>" --repo . --commits
+  <its shas>` for every code ticket itself. That gate has no verdict argument, so QA applies its result: «twins: N»
+  with N above 0 → that ticket's verdict is FAIL; «twins: 0» → the rest of QA decides; a gate exit other than 0 →
+  the batch is held and no verdict is sent. The scan searches a graph of the reviewed tree itself (every tracked file
+  of the batch head, written from git; export-ignore does not hide one), lists every exact-name copy, and compares the
+  definitions of every ticket in the batch directly.
+  Before the verdict: `bash $RC map . --batch "<batch>" --head <batch head> <every ticket file of the batch>` (a
+  partial list is refused; for ticket files the verdict checks that the map receipt names every member and commit). It
+  checks every ticket the same way first (nothing changes if one fails; docs-only tickets are skipped), adds the map
+  rows for every `new:` answer, and moves the map's «Last batch head:» line only when every code commit under that
+  head since the last one was checked (on a first batch: from the checked commits forward, a skipped commit between
+  them is named); otherwise it names the unchecked commits and the head stays. It writes «Last batch check: «<batch>»
+  …»; the verdict refuses a coded batch without it (tracker tickets: QA sends no verdict without it), so the TM summary always reflects the updated map («map current,
+  N/N» or «behind», plus «map held: <why>»). Paste its last line on the ticket.
+  Its blind spots, said in the verdict when they matter: the same job under an unrelated name, SQL views and tables,
+  CSS, a copied regex or query inside an existing function.
 - **(c) Screens:** on a local run of the ticket's commit (`netlify dev`, `CLAUDE.md` → Local dev; Netlify builds
   only `main` and `dev`, so a lane branch has no preview URL), as each role in the tier (super admin, company
   admin, employee). After the PASS push, the dev site https://dev--company-fooding.netlify.app. After release,
@@ -150,15 +183,13 @@ QA · <date> · CF-N <description> · tier <n> · batch <name> · reviewed <sha>
 
 FAIL lists every point at once, so the fix is one pass and returns in the next batch.
 
-Context and fresh chats: COMMON «Context» (only between batches, after the batch verdict); prepare the
-replacement prompt only when the hook's one reminder at about 310k (31%) arrives or Ioustinos says so
-and wait for Ioustinos's approval through the TM. On a fresh chat, read the reuse map's
-last sweep SHA and the active ticket before reviewing.
+Context: COMMON «Context» (no fresh chats; this chat compacts in place; on the hook's one reminder, one line to the
+TM). After a compaction, read the reuse map's last sweep SHA and the active ticket before reviewing.
 
 ## Sweep (when the TM says «sweep», and at the start of each day you run)
 
-`git fetch`; read every commit on all branches since the last sweep (keep the last sha at the top of
-`docs/REUSE-MAP.md`). Flag: a new piece whose job is already in the map (twin) · a new copy of
+`git fetch`; read every commit on all branches since the map's «Last batch head:» line (the batch check keeps it;
+work that reached a branch outside a batch shows up here). Flag: a new piece whose job is already in the map (twin) · a new copy of
 existing logic (same regex, same SQL shape, same formatter, same external call) · shared code changed
 without callers listed · work that reached a branch with no ticket. Flag a twin **at once**, to the TM:
 «TWIN · <lane> · <new file:line> does the job of <canonical file:line>. Use it or merge. P-n.»
