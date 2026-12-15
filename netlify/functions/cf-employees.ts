@@ -148,16 +148,17 @@ export default async (req: Request, _ctx: Context) => {
         external_ref: r.external_ref?.trim() || null,
         default_office_id: officeId,
         status: 'active',
-        group_id: (r.group_id || null) as string | null,
+        group_id: null as string | null,   // CF-122: set only after a check (single: groupProblem; bulk: group_code)
       })
 
       // BULK
       if (Array.isArray(body.rows)) {
-        // CF-122: optional group_code per row → group id. An unknown code is reported for that row
-        // and the row is NOT imported (never silently dropped, never placed in the wrong group).
+        // CF-122: the group of a bulk row comes ONLY from group_code (a group_id in a row is ignored).
+        // An unknown code is returned in `unknown_group_codes` (the screen writes the sentence, in its
+        // language) and the row is NOT imported (never silently dropped, never placed in the wrong group).
         const { data: gRows } = await sb.from('groups').select('id, code').eq('company_id', companyId).eq('status', 'active').eq('is_system', false)
         const groupByCode = new Map(((gRows ?? []) as Array<{ id: string; code: string }>).map((g) => [g.code.toUpperCase(), g.id]))
-        const results = { inserted: 0, skipped: 0, errors: [] as string[] }
+        const results = { inserted: 0, skipped: 0, errors: [] as string[], unknown_group_codes: [] as Array<{ name: string; code: string }> }
         const valid: ReturnType<typeof toRow>[] = []
         for (const inRow of body.rows) {
           const row = toRow(inRow)
@@ -165,12 +166,12 @@ export default async (req: Request, _ctx: Context) => {
           const code = (inRow.group_code ?? '').trim().toUpperCase()
           if (code) {
             const gid = groupByCode.get(code)
-            if (!gid) { results.errors.push(`${row.display_name}: unknown group code «${inRow.group_code!.trim()}»`); continue }
+            if (!gid) { results.unknown_group_codes.push({ name: row.display_name, code: inRow.group_code!.trim() }); continue }
             row.group_id = gid
           }
           valid.push(row)
         }
-        if (valid.length === 0 && results.errors.length === 0) return badRequest('No valid rows (display_name required on each)')
+        if (valid.length === 0 && results.unknown_group_codes.length === 0) return badRequest('No valid rows (display_name required on each)')
         // upsert on (company_id, lower(external_ref)) would be ideal; insert + skip dups
         for (const r of valid) {
           const { error } = await sb.from('employees').insert(r)
@@ -193,7 +194,10 @@ export default async (req: Request, _ctx: Context) => {
       // SINGLE
       const row = toRow(body)
       if (!row.display_name) return badRequest('display_name required')
-      if (row.group_id) { const p = await groupProblem(sb, companyId, row.group_id); if (p) return badRequest(p) }
+      if (body.group_id) {
+        const p = await groupProblem(sb, companyId, body.group_id); if (p) return badRequest(p)
+        row.group_id = body.group_id
+      }
       const { data, error } = await sb.from('employees').insert(row)
         .select('id, display_name, email, external_ref, status, group_id').single()
       if (error) {

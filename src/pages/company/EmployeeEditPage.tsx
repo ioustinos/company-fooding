@@ -6,7 +6,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { Icon, Btn, FormSection, Field, Pill, txtInputCls, selectCls, moneyFull, ErrorBanner, friendlyError } from '../../lib/specui'
 
 type Mode = 'one' | 'csv'
-type Employee = { id: string; display_name: string; email: string | null; external_ref: string | null; status: string; group_id?: string | null; office?: { label_el: string | null; label_en: string | null } | null }
+type Employee = { id: string; display_name: string; email: string | null; external_ref: string | null; status: string; company_id?: string; group_id?: string | null; office?: { label_el: string | null; label_en: string | null } | null }
 type Assignment = {
   id: string; benefit_id: string; assigned_at: string; gonnaorder_voucher_code: string | null
   benefits: { name_el: string; name_en: string; credit_amount: number; status: string; benefit_rules?: { topup_cadence: string } | { topup_cadence: string }[] | null } | null
@@ -36,6 +36,7 @@ export default function EmployeeEditPage() {
   const [office, setOffice] = useState<string | null>(null)
   const [groupId, setGroupId] = useState('')            // '' = no group (CF-122)
   const [groups, setGroups] = useState<GroupLite[]>([])
+  const [empCompanyId, setEmpCompanyId] = useState<string | null>(null)   // the employee's own company (edit)
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(isEdit)
@@ -70,6 +71,7 @@ export default function EmployeeEditPage() {
       setStatus(e.status === 'active' ? 'active' : 'inactive')
       setOffice(lang === 'el' ? (e.office?.label_el ?? null) : (e.office?.label_en ?? null))
       setGroupId(e.group_id ?? '')
+      setEmpCompanyId(e.company_id ?? null)
       setAssignments(d.assignments ?? [])
       setOrders(d.orders ?? [])
       setDirty(false)
@@ -79,17 +81,19 @@ export default function EmployeeEditPage() {
   useEffect(() => { void loadDetail() /* eslint-disable-next-line */ }, [token, isEdit, id, lang])
 
   // Groups of this company for the «Group» select (CF-122). Reuses GET /api/cf-groups.
+  const groupsCompanyId = isEdit ? empCompanyId : selectedId
+  useEffect(() => { if (!isEdit) setGroupId('') }, [selectedId, isEdit])   // add mode: a group of the other company must not stay selected
   useEffect(() => {
-    if (!token || !selectedId) return
+    if (!token || !groupsCompanyId) return
     ;(async () => {
       try {
-        const r = await fetch(`/api/cf-groups?companyId=${selectedId}`, { headers: { authorization: `Bearer ${token}` } })
+        const r = await fetch(`/api/cf-groups?companyId=${groupsCompanyId}`, { headers: { authorization: `Bearer ${token}` } })
         if (!r.ok) return
         const d = await r.json()
         setGroups(d.groups ?? [])
       } catch { /* non-fatal; the select shows only «No group» */ }
     })()
-  }, [token, selectedId])
+  }, [token, groupsCompanyId])
   // Assignable = active, not the system group ALL; plus the person's current group even if archived (so it does not vanish).
   const groupOptions = groups.filter((g) => !g.is_system && (g.status === 'active' || g.id === groupId))
 
@@ -206,7 +210,11 @@ export default function EmployeeEditPage() {
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
       const b = d.bulk
-      const errs: string[] = b.errors ?? []
+      const unknown: Array<{ name: string; code: string }> = b.unknown_group_codes ?? []
+      const errs: string[] = [
+        ...unknown.map((u) => L(`${u.name}: άγνωστος κωδικός ομάδας «${u.code}»`, `${u.name}: unknown group code «${u.code}»`)),
+        ...(b.errors ?? []),
+      ]
       const base = L(`Προστέθηκαν ${b.inserted}, παραλείφθηκαν ${b.skipped}`, `Added ${b.inserted}, skipped ${b.skipped}`)
       // Rows with a problem (e.g. an unknown group code) are NOT imported; say which, so they can be fixed and re-sent.
       setBulkMsg(errs.length
