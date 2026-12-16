@@ -3,7 +3,7 @@
 Moved unchanged from `CLAUDE.md` on 2026-12-12 (Workflow Manager wave 1, WOR-50), so `CLAUDE.md` holds project
 facts only. The team process now lives in `docs/team/` (start files by role: `AGENTS.md`) and
 `docs/TEAM-PROCESS.md`. Where a note below and `docs/team/` differ, `docs/team/` is the newer process: a lane
-pushes `dev` only after QA's batch PASS; only the TM writes `PROJECT_LOG.md` and `HANDOFF.md` (rule 8). The old «Team process» section
+pushes `dev` only after QA's PASS; only the TM writes `PROJECT_LOG.md` and `HANDOFF.md` (rule 8). The old «Team process» section
 (session table, kickoff pointers) was process text and is replaced by the lane table in `docs/TEAM-PROCESS.md` §1. The «Start of a session» line under
 «Knowledge layers» is replaced by the read-at-start table in `AGENTS.md`.
 

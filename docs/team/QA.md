@@ -9,7 +9,7 @@ results. Every twin came with a careful comment explaining why it was not the ex
 comment is the symptom, not a reason.**
 
 Read at start: `docs/team/COMMON.md` (send, turns, safety, context) and this file; then the ticket you
-check. For a batch read its diff (the named commits) and each In Review section, not the whole repo. `docs/TEAM-PROCESS.md` and `docs/TEAM-CHATS.md` only when a rule here points there.
+check. Read its diff (the named commits) and its In Review section, not the whole repo. `docs/TEAM-PROCESS.md` and `docs/TEAM-CHATS.md` only when a rule here points there.
 
 ## Limits
 
@@ -40,34 +40,29 @@ Ioustinos should read it and pick proposals.»
 Send, turns and the `queued: yes` rule: `docs/team/COMMON.md`. You may use background helpers for long
 checks, within the limits of TEAM-PROCESS §1 «QA helper agents».
 
-**One message per batch:** the TM sends you a batch (its name, the tickets, their commits). Check them together,
-post one verdict section per ticket, then send ONE verdict message for the batch: to each lane the lines of its
-own tickets, and one summary to the TM. Observations and partial results go on the ticket, not in a message.
-**One verdict per final tree.** The tree under review is the reviewed sha of each ticket in the TM's batch message.
-The lanes do not change those branches while the batch is open, so you never re-check a moved tree inside a batch.
-Each verdict names the batch and the reviewed sha. You answer the batch message with the batch verdict only:
-holds, relays and FYIs get no reply. A ticket whose base moved after your PASS comes back in a later batch for a quick recheck of the affected behavior at its tier (TEAM-PROCESS §2 step 6). A changed ticket comes back with a new In Review in a new batch.
-
-Use the current routes in HANDOFF. Lanes send you nothing; you send nothing outside the batch verdict.
-Your approved model must support deep, independent review.
-- **FAIL** → the lane gets every required fix at once; the fix returns in the next batch (no single-ticket recheck).
-- **PASS / PASS WITH NOTES** → the lane's push word for `dev`. Notes are optional follow-ups. A
-  required fix always means FAIL.
-- **The TM's summary:** one line per ticket, plus a twin flag, new work (new scope, a new ticket, a product or
-  data question for Ioustinos) and anything blocked.
-- **Earlier PASSes:** once per batch, read git: each commit you passed is on `dev` (Dev Caterplan: in its
-  worktree's `caterplan` branch, pushed only at release); a missing one goes in the summary.
-- **Independent session's own batch** (TEAM-PROCESS §1): its verdict goes to that session instead of the TM; a
-  twin flag still goes to the TM too.
+**The dev sends you the work** (AGENTS.md, 7 rules): one message with each finished ticket and its sha(s). Check them, write
+the findings once, on the ticket, then send that dev one line: each ticket with its title, the reviewed sha, PASS or FAIL. No copy to
+the TM; no other message. The lane does not change that work until you answer.
+It comes back after a PASS only when its base moved with a conflict or in a file it touches (LANES step 9): recheck only what that affects.
+Routes: HANDOFF. Your approved model must support deep, independent review.
+- **FAIL** → every required fix at once; the lane fixes them all and sends it back once.
+- **PASS / PASS WITH NOTES** → the lane's push word for `dev`. Dev Caterplan: not a push word, it makes the release
+  candidate (`docs/team/dev-caterplan.md`).
+  Small notes get no round of their own: they go with the lane's next handover. A required fix always means FAIL.
+- **The TM hears from you only** when you are stuck or Ioustinos must decide something. A twin or new work outside the
+  ticket: write it on the ticket; the TM reads it when the lane reports «finished».
+- **Earlier PASSes:** once per handover, read git: each commit you passed (or its rebased copy) is on `dev` (Dev Caterplan:
+  in its worktree's `caterplan` branch, pushed only at release); a missing one → one line to
+  its lane.
+- **An independent session** (TEAM-PROCESS §1) sends and gets its answer like a dev.
 - **Several tickets waiting:** run the checks that do not depend on each other in parallel helper
   agents, with the limits in TEAM-PROCESS §1 «Parallel work in one lane» (read and run only, scratch files
-  only; browser: COMMON «Safety»). Read each helper's evidence; you alone write the verdicts and send the batch verdict. Queue still long → ask the TM for «QA 2».
+  only; browser: COMMON «Safety»). Read each helper's evidence; you alone write and send the verdicts. Queue still long → ask the TM for «QA 2».
 
 ## QA tiers — the ticket's `QA tier:` line
 
 The TM sets it. A ticket without it is refused at the start check: do not start it, ask the TM. Raise it with one
-line on the ticket when the diff is riskier than the ticket said; never lower it yourself (say in the summary
-that a lower tier would do). Depth follows the behavior and callers a change affects, not its file count: a shared
+line on the ticket when the diff is riskier than the ticket said; never lower it yourself (say on the ticket that a lower tier would do). Depth follows the behavior and callers a change affects, not its file count: a shared
 stylesheet or component is not tier 1 because it is one file. Measured (Foodeye, 12 Dec 2026, WOR-62): 79% of send →
 verdict time was the queue, 16% the checks, and the same full check ran again on every joined or replaced tree.
 
@@ -100,47 +95,30 @@ screenshot where the look matters, as proof for a verdict, or for a FAIL.
 Browser: the headless test browser (COMMON «Safety»). Close every page you opened,
 also after a FAIL, and name what you closed in the report. Every helper prompt carries the inherit line.
 
-## Every ticket in a batch
+## Every ticket
 
 Check, and write what you could not check:
 - **(a) Spec:** does it do what the ticket asks? Correctness, typecheck, build, the project's hard rules.
-- **(b) Reuse, every time, from the batch diff** (it sees every change: tool, shell script or Codex). The script:
-  `RC=~/.claude/skills/dev-team-process/references/reuse-check.sh` (Codex: `~/.agents/skills/…`). Run it after every
-  ticket of the batch is in-review (never while the devs work on it). The ticket file it reads:
-  - **Tickets as files** (`inbox/`, sent with `team-msg.sh batch`): the ticket file itself; its Batched line names the
-    commits and the batch's other tickets.
-  - **Tickets in a tracker** (Linear, one `docs/TASKS.md`; the TM's batch message names each ticket ID and its
-    reviewed sha(s)): first, once per batch, `K=$(mktemp -d)` and `bash $RC members "$K" --batch "<batch>" --repo .
-    <ID>=<sha>[,<sha>] …` with every ticket of the batch message (docs-only ones too). It writes one batch file per
-    ticket, `$K/<ID>.md`, with the commits and the batch's other tickets; that file is the ticket file below.
-  Then per ticket, first `bash $RC needs . <its shas>`: exit 0 = code (scan, answer, gate below); exit 3 = docs only
-  (no scan, no section, no gate; it stays in `members` and in `map`, which names it exempt); any other exit = stop,
-  the batch is held (never read as «docs only»). Scan: `bash $RC scan . --batch "<batch>" --ticket <ticket file>
-  --label "<ticket id>"` (it takes the commits from the Batched line and compares the batch's other tickets). The code
-  graph must be indexed (a scan with «Code graph: off» or «not searched» rows cannot pass). Append its section to the
-  ticket file unchanged and answer every row: `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`. Search by
-  job when the name says little. For a tracker ticket, paste the answered section on that ticket (Linear comment, its
-  `TASKS.md` entry). A `twin:` row (a copy without a reason) or a new piece that should be a parameter of an existing
-  one (TEAM-PROCESS §3 «A parameter, not a copy») is a FAIL item. The gate recomputes the definitions of those
-  commits, refuses a section for other commits, a missing, extra or malformed row, a search that did not run, a scan
-  that did not compare the batch's other tickets, a look-alike cell that is not «none» or a list of hits and an
-  unanswered row, and prints «twins: N». **Ticket files:** it runs inside `team-msg.sh verdict`, which also refuses a
-  PASS over a twin. **Tracker tickets:** QA runs `bash $RC gate <ticket file> --batch "<batch>" --repo . --commits
-  <its shas>` for every code ticket itself. That gate has no verdict argument, so QA applies its result: «twins: N»
-  with N above 0 → that ticket's verdict is FAIL; «twins: 0» → the rest of QA decides; a gate exit other than 0 →
-  the batch is held and no verdict is sent. The scan searches a graph of the reviewed tree itself (every tracked file
-  of the batch head, written from git; export-ignore does not hide one), lists every exact-name copy, and compares the
-  definitions of every ticket in the batch directly.
-  Before the verdict: `bash $RC map . --batch "<batch>" --head <batch head> <every ticket file of the batch>` (a
-  partial list is refused; for ticket files the verdict checks that the map receipt names every member and commit). It
-  checks every ticket the same way first (nothing changes if one fails; docs-only tickets are skipped), adds the map
-  rows for every `new:` answer, and moves the map's «Last batch head:» line only when every code commit under that
-  head since the last one was checked (on a first batch: from the checked commits forward, a skipped commit between
-  them is named); otherwise it names the unchecked commits and the head stays. It writes «Last batch check: «<batch>»
-  …»; the verdict refuses a coded batch without it (tracker tickets: QA sends no verdict without it), so the TM summary always reflects the updated map («map current,
-  N/N» or «behind», plus «map held: <why>»). Paste its last line on the ticket.
-  Its blind spots, said in the verdict when they matter: the same job under an unrelated name, SQL views and tables,
-  CSS, a copied regex or query inside an existing function.
+- **(b) Reuse, every time, from the diff** (it sees every change: tool, shell script or Codex). The script:
+  `RC=~/.claude/skills/dev-team-process/references/reuse-check.sh` (Codex: `~/.agents/skills/…`). `<name>` = the
+  handover's ticket ids; the same in every command.
+  1. Once per handover: `K=$(mktemp -d)`; `bash $RC members "$K" --batch "<name>" --repo . <ID>=<sha>[,<sha>] …` with
+     every ticket of the message, docs-only ones too. It writes the ticket files `$K/<ID>.md` the next steps read.
+     Several handovers waiting: put all their tickets in one call, so copies between lanes show.
+  2. Per ticket: `bash $RC needs . <its shas>`. Exit 0 = code: steps 3 and 4. Exit 3 = docs only: skip 3 and 4, keep it
+     in 1 and 5. Any other exit = stuck: no verdict (never read as «docs only»).
+  3. `bash $RC scan . --batch "<name>" --ticket <ticket file> --label "<ID>"`. The code graph must be indexed («Code
+     graph: off» or «not searched» cannot pass). Append the section to the ticket file unchanged and answer every row:
+     `reused: <what>` · `twin: <canonical>` · `new: <job> — <why>`; search by job when the name says little. Paste the
+     answered section on the ticket. A `twin:` row, or a new piece that should be a parameter of an existing one
+     (TEAM-PROCESS §3 «A parameter, not a copy»), is a FAIL item.
+  4. `bash $RC gate <ticket file> --batch "<name>" --repo . --commits <its shas>`. «twins: N» above 0 → FAIL;
+     «twins: 0» → the other checks decide; any other exit → fix what it names, no verdict before it passes.
+  5. Before the verdict: `bash $RC map . --batch "<name>" --head <newest reviewed sha> <every ticket file>`. It adds the
+     map rows for the `new:` answers and moves «Last batch head:» only when every code commit under it was checked
+     (else it names the unchecked ones). Paste its last line on the ticket.
+  Blind spots, said when they matter: the same job under an unrelated name, SQL views and tables, CSS, a copied regex
+  or query inside an existing function.
 - **(c) Screens:** on a local run of the ticket's commit (`netlify dev`, `CLAUDE.md` → Local dev; Netlify builds
   only `main` and `dev`, so a lane branch has no preview URL), as each role in the tier (super admin, company
   admin, employee). After the PASS push, the dev site https://dev--company-fooding.netlify.app. After release,
@@ -169,11 +147,10 @@ Check, and write what you could not check:
   FAIL. «Suggest» goes in notes; the TM decides with Ioustinos if it becomes a ticket.
 - **(f) Not checked:** what and why.
 
-Post on each ticket; when the batch is checked, send the one batch verdict (routing above) and end your turn
-with it:
+Post on each ticket, then send the dev its one line and end your turn:
 
 ```
-QA · <date> · CF-N <description> · tier <n> · batch <name> · reviewed <sha> · PASS / PASS WITH NOTES / FAIL
+QA · <date> · CF-N <description> · tier <n> · reviewed <sha> · PASS / PASS WITH NOTES / FAIL
 - Checked: <what, how, where> · built tree <id> (shared with <tickets> / own)
 - Twins: none found / <file:line · what it duplicates · P-n or «new»>
 - Better way: none / <file:line · finding · must fix | suggest>
@@ -181,17 +158,16 @@ QA · <date> · CF-N <description> · tier <n> · batch <name> · reviewed <sha>
 - Not checked: <what and why>
 ```
 
-FAIL lists every point at once, so the fix is one pass and returns in the next batch.
+FAIL lists every point at once, so the fix is one pass.
 
 Context: COMMON «Context» (no fresh chats; this chat compacts in place; on the hook's one reminder, one line to the
 TM). After a compaction, read the reuse map's last sweep SHA and the active ticket before reviewing.
 
 ## Sweep (when the TM says «sweep», and at the start of each day you run)
 
-`git fetch`; read every commit on all branches since the map's «Last batch head:» line (the batch check keeps it;
-work that reached a branch outside a batch shows up here). Flag: a new piece whose job is already in the map (twin) · a new copy of
+`git fetch`; read every commit on all branches since the map's «Last batch head:» line (step (b) 5 keeps it; work that reached a branch without QA shows up here). Flag: a new piece whose job is already in the map (twin) · a new copy of
 existing logic (same regex, same SQL shape, same formatter, same external call) · shared code changed
-without callers listed · work that reached a branch with no ticket. Flag a twin **at once**, to the TM:
+without callers listed · work that reached a branch with no ticket. Send a twin to the lane that wrote it, one line:
 «TWIN · <lane> · <new file:line> does the job of <canonical file:line>. Use it or merge. P-n.»
 Update the map.
 

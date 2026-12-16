@@ -27,29 +27,23 @@ only source of work; Ioustinos's words reach you through the TM, quoted.
    test (local run of the commit, role, steps: Netlify builds only `main` and `dev`, so a lane branch has no
    preview URL; local run: `CLAUDE.md` → Local dev) · per-leg checklist · **Reuse line** (graph hits, what you
    reused, what is new and why) · shared-code callers · not checked.
-8. **Send QA nothing.** Put the commit sha(s) in the comment; the TM batches In Review tickets for QA. Only when
-   yours is the last ticket of its batch to reach In Review, send the TM one line «<batch> ready» (COMMON «Send»).
-   End your turn with one line; take your next ticket. **Frozen while in review:** from then until QA's verdict,
-   do not rebase, amend, force-push or add commits to that ticket's branch (QA gives one verdict per final tree). A
-   change you must make: commit it, write a new In Review, and the TM puts it in a new batch.
-9. **QA's batch verdict.** PASS = your push word for `dev`, when the verdict names your batch and a
-   reviewed sha equal to your HEAD (else ask the TM once). You push that reviewed sha itself, never a rebased one
-   (until WOR-63). In your ticket worktree: `git fetch origin dev`; then
-   `git merge-base --is-ancestor origin/dev HEAD` must succeed: the base has not moved since the review,
-   not even by the TM's records or by a new commit with the same files. Moved: do not rebase, do not push; write
-   «base moved: <reviewed base>..<new base>» on the ticket; the ticket returns in the next batch for a quick recheck of
-   the affected behavior at its tier, and you rebase only then, with no review open, and hand over the rebased sha.
-   Unmoved: there is nothing to rebase; `git log --oneline origin/dev..HEAD` must list only this ticket's
-   passed commits (anything else: stop, tell the TM). Push with the explicit destination
-   `git push origin HEAD:dev` (a preview upstream of your branch is not the target; never force; refused =
-   fetch and run the ancestor check again: moved means the quick recheck above, never a rebase). Then
-   `git ls-remote origin refs/heads/dev` must print the reviewed sha (`git rev-parse HEAD`). Write that sha
-   on the ticket; no message, no notice. A FAIL ticket's
-   commits stay on its own branch (nothing to revert). FAIL = fix every point in one pass, commit, update the
-   comment; it returns in the next batch.
+8. **Look at your lane's Todo list, then send QA yourself** (AGENTS.md rules 1-3; route: the ticket's `qa:` line, else the
+   «… · QA» row; COMMON «Send»). A message names each ticket in it with its title and its full commit sha(s).
+   - Ioustinos or another lane is waiting for this ticket: send this one now, alone. Your other finished tickets stay
+     for the common message.
+   - More tickets in Todo: build them too (steps 1-7).
+   - Todo empty: one message with every finished ticket QA has not had yet, also when it is only one. End your turn.
+9. **QA answers you** (Dev Caterplan: your lane file replaces this step). PASS = your push word for `dev`, for the reviewed sha. In your ticket worktree:
+   `git fetch origin dev`. **Base moved** (`git merge-base --is-ancestor origin/dev HEAD` fails)? Compare both sides from
+   `M=$(git merge-base HEAD origin/dev)`: `git diff --no-renames --name-only $M origin/dev` and the same with `HEAD`
+   (`--no-renames` shows a renamed file under both names). No shared path: rebase, run your tests, push; no new QA
+   round. A shared path, a conflict, or a test that fails after the rebase: send QA the new sha for one recheck. `git log --oneline origin/dev..HEAD` must list only
+   this ticket's passed commits (else stop, tell the TM). Push `git push origin HEAD:dev` (never force; refused =
+   fetch and check the base again); `git ls-remote origin refs/heads/dev` must print your HEAD. Write that sha on
+   the ticket and send the TM one line: ticket finished. QA's small notes go with your next handover. FAIL = rule 4; the
+   commits stay on your branch.
 
-Report to the TM only when you are **blocked**, need a **decision** from Ioustinos, or need a file outside your
-lane. Never send the TM progress, and never a push notice («pushed», «dev moved», «re-merged»).
+The TM hears from you only: finished, stuck (a file outside your lane too), or a **decision** for Ioustinos.
 
 ## Never
 - Close a ticket, or move it past In Review. Only the TM closes.
