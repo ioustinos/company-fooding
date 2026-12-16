@@ -27,8 +27,9 @@ only source of work; Ioustinos's words reach you through the TM, quoted.
    test (local run of the commit, role, steps: Netlify builds only `main` and `dev`, so a lane branch has no
    preview URL; local run: `CLAUDE.md` → Local dev) · per-leg checklist · **Reuse line** (graph hits, what you
    reused, what is new and why) · shared-code callers · not checked.
-8. **Send QA one message yourself** (AGENTS.md rules 1-3; route: the ticket's `qa:` line, else the «… · QA» row; COMMON
-   «Send»): each finished ticket with its title and its full commit sha(s). End your turn; take your next ticket.
+8. **Look at your lane's Todo list** (AGENTS.md rule 2). More tickets there: build them too (steps 1-7). None left, or
+   someone is waiting for this one: **send QA one message yourself** (AGENTS.md rules 1-3; route: the ticket's `qa:` line, else the «… · QA» row; COMMON
+   «Send»): each finished ticket with its title and its full commit sha(s). End your turn.
 9. **QA answers you** (Dev Caterplan: your lane file replaces this step). PASS = your push word for `dev`, for the reviewed sha. In your ticket worktree:
    `git fetch origin dev`. **Base moved** (`git merge-base --is-ancestor origin/dev HEAD` fails)? Compare both sides from
    `M=$(git merge-base HEAD origin/dev)`: `git diff --no-renames --name-only $M origin/dev` and the same with `HEAD`

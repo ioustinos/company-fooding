@@ -19,7 +19,9 @@ Team setup (once): skill `dev-team-process`, `references/tm-setup.md`.
 ## Dev and QA: the 7 rules (Ioustinos, 2026-12-16)
 **Dev**
 1. Finish and test the whole ticket, then send QA one short message. The report goes on the ticket.
-2. Several tickets finished: send them together. Never hold a finished ticket for an unfinished one.
+2. When you finish a ticket, look at your lane's Todo list. If you have more tickets there, build them too, then send
+   them all to QA together. If there are none, send the one you have. Send a ticket on its own only when someone is
+   waiting for it: Ioustinos, or another lane.
 3. After sending, do not change that work until QA answers.
 4. FAIL: fix every point, then send it back once.
 
