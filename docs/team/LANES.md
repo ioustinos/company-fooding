@@ -29,11 +29,11 @@ only source of work; Ioustinos's words reach you through the TM, quoted.
    reused, what is new and why) · shared-code callers · not checked.
 8. **Send QA one message yourself** (AGENTS.md rules 1-3; route: the ticket's `qa:` line, else the «… · QA» row; COMMON
    «Send»): each finished ticket with its title and its full commit sha(s). End your turn; take your next ticket.
-9. **QA answers you.** PASS = your push word for `dev`, for the reviewed sha. In your ticket worktree:
-   `git fetch origin dev`. **Base moved** (`git merge-base --is-ancestor origin/dev HEAD` fails)? List
-   what moved: `git diff --name-only $(git merge-base HEAD origin/dev) origin/dev`. Only docs, or files your
-   ticket does not touch: rebase, run your tests, push; no new QA round. A conflict, or a file your ticket touches:
-   rebase, test, send QA the new sha for one recheck. `git log --oneline origin/dev..HEAD` must list only
+9. **QA answers you** (Dev Caterplan: your lane file replaces this step). PASS = your push word for `dev`, for the reviewed sha. In your ticket worktree:
+   `git fetch origin dev`. **Base moved** (`git merge-base --is-ancestor origin/dev HEAD` fails)? Compare both sides from
+   `M=$(git merge-base HEAD origin/dev)`: `git diff --no-renames --name-only $M origin/dev` and the same with `HEAD`
+   (`--no-renames` shows a renamed file under both names). No shared path: rebase, run your tests, push; no new QA
+   round. A shared path, a conflict, or a test that fails after the rebase: send QA the new sha for one recheck. `git log --oneline origin/dev..HEAD` must list only
    this ticket's passed commits (else stop, tell the TM). Push `git push origin HEAD:dev` (never force; refused =
    fetch and check the base again); `git ls-remote origin refs/heads/dev` must print your HEAD. Write that sha on
    the ticket and send the TM one line: ticket finished. QA's small notes go with your next handover. FAIL = rule 4; the

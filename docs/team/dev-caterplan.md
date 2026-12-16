@@ -15,7 +15,8 @@ Read at start: `docs/team/COMMON.md`, `docs/team/LANES.md`, this file; then the 
   checkout (it stays on `dev` for everyone else).
 - **No staging branch** (this replaces `docs/team/LANES.md` steps 6 and 9): commit in the worktree and push
   nothing until the release yes. QA tests on the local `caterplan/` dev server (Caterplan has no dev site). QA's
-  PASS makes your commit the release candidate; the TM asks Ioustinos, writes `<sha> caterplan` to the approval
+  PASS makes your commit the release candidate: send its sha to the TM once, in one line («release candidate», not «finished»), and
+  wait. The TM asks Ioustinos, writes `<sha> caterplan` to the approval
   file, and you run exactly `git push origin <sha>:caterplan` from the `company-fooding` checkout: a bare push,
   no `cd`, no `git -C` (the worktree shares its commits with the checkout; the hook blocks a push with anything
   before or after it).

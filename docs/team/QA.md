@@ -46,7 +46,8 @@ the TM; no other message. The lane does not change that work until you answer.
 It comes back after a PASS only when its base moved with a conflict or in a file it touches (LANES step 9): recheck only what that affects.
 Routes: HANDOFF. Your approved model must support deep, independent review.
 - **FAIL** → every required fix at once; the lane fixes them all and sends it back once.
-- **PASS / PASS WITH NOTES** → the lane's push word for `dev`.
+- **PASS / PASS WITH NOTES** → the lane's push word for `dev`. Dev Caterplan: not a push word, it makes the release
+  candidate (`docs/team/dev-caterplan.md`).
   Small notes get no round of their own: they go with the lane's next handover. A required fix always means FAIL.
 - **The TM hears from you only** when you are stuck or Ioustinos must decide something. A twin or new work outside the
   ticket: write it on the ticket; the TM reads it when the lane reports «finished».

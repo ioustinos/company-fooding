@@ -148,10 +148,10 @@ function two lanes call.
    (f) not checked: what and why.
    QA posts **PASS / PASS WITH NOTES / FAIL** on each ticket and answers the lane in one line. QA never changes the status.
 6. **Verdicts.** A FAIL names every must-fix point at once; the lane fixes them all and sends it back once. Small notes on
-   a PASS go with the lane's next handover. **QA's PASS is the lane's push word for `dev`**
-   (Dev Caterplan has no staging branch: its PASS makes the release candidate): the lane
+   a PASS go with the lane's next handover. **Dev Caterplan has no staging branch:** its PASS is not a
+   push word; it sends the TM the release-candidate sha once and waits for step 7. **For every other lane QA's PASS is the push word for `dev`:** the lane
    pushes only that ticket's passed commits, writes the commit on the ticket and tells the TM «finished» (LANES step 9).
-   **Moved base:** only docs, or files the ticket does not touch → the lane rebases, tests and pushes, no new QA round;
+   **Moved base:** only docs, or files the ticket does not touch (a rename counts as both names) → the lane rebases, tests and pushes, no new QA round;
    a conflict or an overlapping file → one recheck. The TM pushes its own record commits (`HANDOFF.md`,
    `PROJECT_LOG.md`) at once. Product or data decisions go to Ioustinos through the TM as one question with the TM's recommendation.
 7. **Promote to main.** Main and production need his yes, asked once per release. The TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The lane checks every
