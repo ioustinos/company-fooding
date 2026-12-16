@@ -1,5 +1,7 @@
 # Company Fooding (CF) / Orexis — Claude Context
 
+@AGENTS.md
+
 WeCook's B2B enterprise food-benefit platform. **Orexis** is the new name for the whole
 project (decision in the Caterplan handoff, 2026-11). The UI already says "orexi"; the
 CF name stays on infra (repo, Linear team, Supabase project, Netlify site) until the

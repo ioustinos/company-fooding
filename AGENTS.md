@@ -16,6 +16,23 @@ Read on demand, not at start: [docs/TEAM-PROCESS.md](docs/TEAM-PROCESS.md) (lane
 [docs/TEAM-CHATS.md](docs/TEAM-CHATS.md) (start, route and close chats), `docs/REUSE-MAP.md` (by `grep`, one row).
 Team setup (once): skill `dev-team-process`, `references/tm-setup.md`.
 
+## Dev and QA: the 7 rules (Ioustinos, 2026-12-16)
+**Dev**
+1. Finish and test the whole ticket, then send QA one short message. The report goes on the ticket.
+2. Several tickets finished: send them together. Never hold a finished ticket for an unfinished one.
+3. After sending, do not change that work until QA answers.
+4. FAIL: fix every point, then send it back once.
+
+**QA**
+
+5. Write the findings once, on the ticket. Send the dev one line: ticket, PASS or FAIL. No copy to the TM.
+6. Small notes on a PASS do not get their own round; they go with the dev's next handover.
+
+**TM**
+
+7. Hears only: ticket finished (one line from the dev), stuck, or a decision for Ioustinos. Production and paid steps
+   still need his yes, through the TM.
+
 ## Essentials
 - `main` (company-fooding.netlify.app) and `caterplan` (caterplan.netlify.app) are production; `dev` is the
   working branch (https://dev--company-fooding.netlify.app). ONE database for local, the dev site and production.

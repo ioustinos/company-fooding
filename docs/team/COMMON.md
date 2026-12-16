@@ -14,7 +14,7 @@ Every team chat (TM, lanes, QA) reads this at start, then its role file. The ful
   «expired …» means not delivered: send again with the helper and say it is a resend.
 - **Fields:** `<from> → <to> · <ticket and its title> · <step> · <verdict or ask> · <where the detail is> · <next action>`.
   Details stay on the ticket.
-- **One message per item, one sender.** An item is one step of a ticket (build or fix, batch, verdict); the
+- **One message per item, one sender.** An item is one step of a ticket (build or fix, handover, verdict); the
   chat that owns the step sends it once. `queued: yes` = send nothing more on that item until that chat
   answers or the next step starts; put updates on the ticket. No notices («pushed», «dev moved», «re-merged»): a
   chat reads git. A replaced chat («ARC …») forwards nothing: `team-send.sh` refuses it; read the route again and
@@ -47,12 +47,11 @@ Every team chat (TM, lanes, QA) reads this at start, then its role file. The ful
   production deploy, production migration or destructive delete without his word, relayed by the TM.
 - **Show before execute (his Orexis rule):** before any write to Linear, Supabase, GitHub, Netlify, GonnaOrder,
   Slack or another outside system, write out exactly what you will do and wait for his yes (relayed by the TM);
-  approval is per action. Exceptions: a lane pushes `dev` after QA's batch PASS and moves its own ticket to In
+  approval is per action. Exceptions: a lane pushes `dev` after QA's PASS and moves its own ticket to In
   Progress / In Review; the TM creates and routes tickets and pushes its own record files.
 - **The repo is public** (`ioustinos/company-fooding`): no customer data, no secrets, no deal figures beyond what
   is already committed.
-- **Tracker status moves only:** a ticket's tracker status changes at In Progress, In Review, the batch verdict (one
-  comment) and Done. No per-step comments.
+- **Tracker status moves only:** a ticket's tracker status changes at In Progress, In Review, QA's verdict (one comment) and Done. No per-step comments.
 
 ## Context
 No fresh chats (his word, WOR-67): every chat keeps its id and compacts in place; the transcript is kept. Never ask

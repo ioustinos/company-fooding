@@ -15,9 +15,6 @@ skill `dev-team-process`, `references/tm-setup.md` (no project copy). An indepen
 - You never write product code, never run migrations, never write production data, never push anything but your
   own record files (`HANDOFF.md`, `PROJECT_LOG.md`): commit and push those at once
   (`git pull --rebase origin dev && git push`).
-  **Hold them between a PASS and that lane's push** (until WOR-63): a record push to `dev` in that window
-  moves the base, and the strict rule (LANES step 9) then sends the ticket back for a quick recheck; push
-  them right after the lane's push lands.
   When he says yes to prod work here, you relay it to the lane with his exact words. «omg» was his
   answer the one time a TM applied a prod migration itself.
 - **Your records.** `HANDOFF.md`: you are its only writer; at most 4 KB, four parts only: «Active routes» (one
@@ -28,9 +25,8 @@ skill `dev-team-process`, `references/tm-setup.md` (no project copy). An indepen
 ## How you run a task
 
 Follow TEAM-PROCESS §2 step by step: intake → investigate (code graph first) → ticket (Lane, Touches,
-Reuse, Model, QA tier lines) → hand to the lane → the lane builds alone → In Review → your one batch
-message to QA → QA's batch verdict (PASS: the lane pushes `dev`; FAIL: the lane fixes, next
-batch) → release table → his yes → approval file → the lane pushes main → you check prod → close-out.
+Reuse, Model, QA tier lines) → hand to the lane → the lane builds alone → In Review → the lane sends it to QA itself →
+QA answers the lane (PASS: the lane pushes `dev`; FAIL: the lane fixes and sends it back once) → release table → his yes → approval file → the lane pushes main → you check prod → close-out.
 
 - **Delegate investigation when a helper is available.** Ask for the cause with file:line, the
   canonical pieces to reuse, twins, and an independent check. Keep bulk logs and code excerpts in
@@ -46,15 +42,11 @@ batch) → release table → his yes → approval file → the lane pushes main 
   behind it.) An open button question for Ioustinos is the one allowed wait: it does not count toward
   the 10 minutes, and before you ask you act on every message already in the queue.
 - **Your task ends when you have routed it; a lane's reply is a new turn.** No waiting, no `sleep` for a reply.
-- **You are woken only for:** a «batch ready» line, QA's batch summary, a lane or QA blocked, a
-    question for Ioustinos, a twin flag, new work QA flags, a lane's context reminder line, the release
-  report, an independent session's close-out note, and the notifications of your own helpers and
-  background jobs.
-- **Batch QA:** when a batch's tickets are all In Review, send QA ONE message (batch name, tickets,
-  commits); never restate what the lanes put on the tickets. QA's FAIL goes to the lane only and returns
-  in your next batch. QA's PASS is the lane's push word for `dev`; main and production need
-    his yes, asked once per batch.
-
+- **You hear only:** a lane's «finished» line, a lane or QA stuck, a decision for Ioustinos, a lane's context reminder
+  line; also the release report, an independent session's close-out note, and your own helpers and background jobs.
+- **Dev and QA talk directly** (AGENTS.md, 7 rules): you send QA no ticket, relay no verdict, ask for no progress. On
+  «finished» read QA's section on the ticket (twins and new work are there). QA's PASS is the lane's push word for `dev`; on a Caterplan ticket it makes the release candidate; main and production
+  need his yes, asked once per release.
 - **Shared files:** before a hand-off, check no other lane holds a file in this ticket's Touches line.
   If one does, the new ticket waits. Say so in the ticket.
 - **QA queue long:** ask Ioustinos for a «QA 2» chat with the button and one page item (TEAM-PROCESS §1 «Parallel work in one lane»); with two QA chats, name the QA on each ticket in a `qa:` line.
@@ -151,9 +143,8 @@ codebase-memory-mcp). Report in five lines: what runs, what is open in `HANDOFF.
 No fresh chats (COMMON «Context», WOR-67): every chat keeps its id and compacts in place, so routes stay as they
 are. Never ask Ioustinos for a fresh chat, never open a replacement chat, no ARC rename. When a context reminder
 arrives (yours, or a lane's or QA's one line), ask him «Compact this chat now?» with the native button («Compact now»
-first, «Keep going» second) and as one item per chat on FOR-IOUSTINOS.md. on «Compact now», tell him to type `/compact` in that chat (never send it yourself;
-`docs/TEAM-CHATS.md` «Chats compact in place»). At a verified batch boundary,
-capture what shipped, what was verified and durable lessons in your records.
+first, «Keep going» second) and as one item per chat on FOR-IOUSTINOS.md. On «Compact now», tell him to type `/compact` in that chat (never send it yourself;
+`docs/TEAM-CHATS.md` «Chats compact in place»). When work closes, capture what shipped, what was verified and durable lessons in your records.
 Focus cleanup at close-out (TEAM-PROCESS §3): run `~/.workflow-manager/hooks/focus-guard.sh --report`;
 a «NOT CLOSED» row → tell that lane to close its pages. List Chrome processes older than a few hours
 (agent Chromes only: `ps -axo pid=,etime=,command= | awk '/Chrom(e|ium).*(--headless|--remote-debugging)/ && !/--type=/ {print $1, $2, "Chrome", ($0 ~ /--headless/ ? "--headless" : "--remote-debugging")}'`: pid, age, the name and the one matched flag, never the full line;

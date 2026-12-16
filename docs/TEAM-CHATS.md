@@ -112,8 +112,7 @@ and ends one.
 - **Route.** Before the create, add one row to the HANDOFF «Active routes» table, its name exactly «<Name>» in the first
   column (the route lookup in `docs/team/COMMON.md` «Send» and `new-chat.sh` read only that column):
   `| <Name> | <agent, model> | <workspace ID> | pending | independent session; files: <files it works on> |`; after the
-  create, replace `pending` with the printed chat ID. No message to QA: its verdict command routes by the ticket's
-  `lane:` line from this table. Before you
+  create, replace `pending` with the printed chat ID. QA answers by this row. Before you
   give a file to a lane, check the «files:» of these rows; a file the session works on waits or is agreed with it first.
 - **Context.** It compacts in place like any chat. On its one reminder it asks him «Compact this chat now?» itself (it
   talks to him directly), with the button and on its own page, and on «Compact now» he types `/compact` there

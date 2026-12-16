@@ -1,6 +1,6 @@
-# Orexis · Team process (approved by Ioustinos 24 Nov 2026; batch QA from wave 1, 2026-12-12)
+# Orexis · Team process (approved by Ioustinos 24 Nov 2026; dev and QA direct, 16 Dec 2026)
 
-6 lanes. One Task Manager routes work. Each lane keeps its own batch chats.
+6 lanes. One Task Manager routes work. Each lane keeps its own chat.
 Orexis differences from the shared template: no client channel (no 3port), **a dev site that shares the production
 database** (https://dev--company-fooding.netlify.app, since 4 Dec 2026), **one database**, and **two production
 branches**: `main` (the Orexis app) and `caterplan` (the Caterplan site).
@@ -31,21 +31,13 @@ local (commits in the worktree) until the release yes.
 
 Use [TEAM-CHATS](TEAM-CHATS.md) for model selection, launch, direct routing and chat close-out.
 The TM records the active chat per lane in HANDOFF. Each lane chat takes one active ticket at a time
-(parallel work: below), and related tickets can share a batch and chat. An epic gets its own lane, or
+(parallel work: below), and related tickets can share a chat. An epic gets its own lane, or
 an independent session (below), on Ioustinos's word.
 
-**Batch QA.** A lane plans, builds and tests its ticket alone (no plan review, at any tier), commits on its
-own branch, writes its In Review and sends QA nothing. When a batch is in review, the TM sends QA ONE message
-(batch name, tickets, commits). QA checks them together and sends ONE verdict per batch: each lane its own
-lines, the TM one summary. Put the evidence on the ticket; a message carries the title, the step and where
-the detail is. **No notices** («pushed», «dev moved», «re-merged»): a chat reads git. **No forwarding:** a
-replaced chat forwards nothing; the sender reads the route again and sends once to the new chat. **One route
-per item:** the TM never restates to QA what a lane already put on the ticket.
-**One verdict per final tree.** The tree under review is each ticket's reviewed sha in the TM's batch message.
-From the batch message until the verdict the lane does not rebase, amend, force-push or add commits to that
-ticket's branch; a change means a new In Review and a new batch (the old batch's verdict is then refused for that
-ticket). QA answers with the batch verdict only, naming the batch and each reviewed sha; holds, relays and FYIs
-are not sent to QA. (Foodeye, 12 Dec 2026: 79% of send → verdict time was the queue; 11 trees for 7 tickets; WOR-62.)
+**Dev and QA talk directly:** the 7 rules in `AGENTS.md`. A lane plans, builds and tests its ticket alone (no plan review, at
+any tier), commits on its own branch, writes its In Review and sends QA one message; QA answers that lane. The evidence
+is on the ticket. **No forwarding:** a replaced chat forwards nothing; the sender reads the route again and sends once to
+the new chat.
 
 ### Parallel work in one lane
 
@@ -82,8 +74,7 @@ definition; other files point here.
   Model, QA tier), asks him with the button, keeps its own page, gets his yes for main pushes and prod
   work in its own chat (his yes there counts as given in the TM session; it writes the approval file
   itself and pushes through the same guarded path), closes its own tickets after verification.
-- **It uses the team QA directly.** It sends QA its own batch (one message); QA's batch verdict comes back
-  to it, not to the TM. QA still flags a twin to the TM as well.
+- **It uses the team QA directly**, like a dev: it sends QA its work and gets the answer.
 - **Its own page:** `FOR-IOUSTINOS-<NAME>.md` and `DECISIONS-ARCHIVE-<NAME>.md` in the repo root
   (in its own worktree: that worktree's root), git-excluded, same format and show step as the TM's page (`decisions-page` skill, «Where»).
   `<NAME>` is the session name in capitals, for example `FOR-IOUSTINOS-AI-ADMIN.md`. The TM's page does
@@ -139,9 +130,8 @@ function two lanes call.
    worktree, no push, see 7), and stops at **In Review**.
    In Review comment: files changed · migrations (name + what it does + applied where) · how to test
    (URL, role, steps) · per-leg checklist · **Reuse line** (graph hits, what was reused) · shared-code
-   callers · commit sha(s) · not checked. **The lane sends QA nothing:** the TM batches In Review tickets.
-   Only the last ticket of a batch to reach In Review tells the TM one line, «<batch> ready».
-5. **QA.** The TM sends QA one message per batch. QA checks each ticket at its tier's depth (QA.md «QA tiers»:
+   callers · commit sha(s) · not checked. The lane sends it to QA itself (LANES step 8).
+5. **QA.** QA checks each ticket at its tier's depth (QA.md «QA tiers»:
    tier 1 = spec, reuse, typecheck and build, one look; tier 2 = plus the touched suites; tier 3 = the full check;
    each tier says what it does NOT run). Shared evidence counts only for the tree that was built and ships; a join
    gets its interface and callers checked. The checks:
@@ -156,22 +146,15 @@ function two lanes call.
    (g) **better way**: wrong layer, extra queries, missed edge cases, silent failures, missing
        transactions, UI-only permission checks — each «must fix» (FAIL) or «suggest» (note);
    (f) not checked: what and why.
-   QA posts **PASS / PASS WITH NOTES / FAIL** on each ticket and sends ONE verdict for the batch. QA never
-   changes the status. Once per batch it reads git: each earlier PASS is pushed.
-6. **Verdicts.** A FAIL, with every must-fix point at once, goes to the lane only; the fix returns in the
-   next batch (no single-ticket recheck loop). The TM gets the batch summary; QA marks new work there (new
-   scope, a new ticket, a product decision). **QA's PASS is the lane's push word for `dev`**
-   (Dev Caterplan has no staging branch: its PASS makes the release candidate): the lane pushes only that ticket's passed commits from its ticket branch, with the explicit destination
-   (`git push origin HEAD:dev`, never force), checks that the remote head equals its HEAD, and writes the commit on
-   the ticket, with no message (LANES step 9). The PASS is for the reviewed sha on an unmoved base, and the
-   lane pushes that sha itself: when the fetched `dev` is not an ancestor of the reviewed HEAD (any move,
-   the TM's own records included; LANES step 9), the lane neither rebases nor pushes and the ticket returns in the next batch for a
-   quick recheck of the affected behavior at its tier (until WOR-63 adds a safe carry-over). A FAIL ticket's commits
-   stay on their own branch. The fix returns in the next batch.
-   The TM pushes its own record commits (`HANDOFF.md`, `PROJECT_LOG.md`) at once, so no lane push carries them; between a
-   PASS and that lane's push it holds them, until WOR-63 (a record push moves the base, see above). Product or data
-   decisions go to Ioustinos through the TM as one question with the TM's recommendation.
-7. **Promote to main.** Main and production need his yes, asked once per batch. The TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The lane checks every
+   QA posts **PASS / PASS WITH NOTES / FAIL** on each ticket and answers the lane in one line. QA never changes the status.
+6. **Verdicts.** A FAIL names every must-fix point at once; the lane fixes them all and sends it back once. Small notes on
+   a PASS go with the lane's next handover. **QA's PASS is the lane's push word for `dev`**
+   (Dev Caterplan has no staging branch: its PASS makes the release candidate): the lane
+   pushes only that ticket's passed commits, writes the commit on the ticket and tells the TM «finished» (LANES step 9).
+   **Moved base:** only docs, or files the ticket does not touch → the lane rebases, tests and pushes, no new QA round;
+   a conflict or an overlapping file → one recheck. The TM pushes its own record commits (`HANDOFF.md`,
+   `PROJECT_LOG.md`) at once. Product or data decisions go to Ioustinos through the TM as one question with the TM's recommendation.
+7. **Promote to main.** Main and production need his yes, asked once per release. The TM sends «promote <tickets> to main» (or «to caterplan») to the lane. The lane checks every
    migration is applied on production (Supabase MCP `list_migrations` on `jipkzmtkmpwsuuihghol`; every new
    file's name must be in the ledger), prepares the release, and reports: commit
    sha, commits, prod migrations in order with SQL, backfills with before counts.
@@ -215,7 +198,7 @@ function two lanes call.
   **QA never writes data by SQL.** It asks the owning lane, which writes only on the named test records.
 - **Show before execute** (his Orexis rule): every write to an outside system (Linear, Supabase, GitHub, Netlify,
   GonnaOrder, Slack) is written out first and waits for his yes, per action. No yes needed (Ioustinos, 24 Nov 2026,
-  process wins over «show before execute» for these): a lane pushes `dev` (after QA's batch PASS) and moves its
+  process wins over «show before execute» for these): a lane pushes `dev` (after QA's PASS) and moves its
   own ticket to In Progress / In Review; the TM creates and routes tickets and pushes its own record files.
 - **Only the TM closes.** Lanes stop at In Review. QA never moves a status. Nobody reopens a Done
   ticket; tell the TM.
@@ -235,8 +218,7 @@ function two lanes call.
   counts, `admin_search_players_all`), each a copy for one new filter. One used limit 8, another limit
   25 with a different order, so a player showed on one screen and not on the other. They became ONE
   function; the real differences became four parameters. Reminder at write time: the `reuse-watch.sh`
-    hook (Claude Code), installed by the dev-team-process skill. **The check:** QA runs `reuse-check.sh` on each
-  batch's git diff (every route: tool, shell script, Codex), answers every new definition (reused / twin / new
+    hook (Claude Code), installed by the dev-team-process skill. **The check:** QA runs `reuse-check.sh` on each handover's git diff (every route: tool, shell script, Codex), answers every new definition (reused / twin / new
   with a reason), and writes the map rows before the verdict; a twin without a reason is a FAIL (QA prompt (b)).
 - **Shared folder.** The `company-fooding` checkout is shared; every ticket is built and committed on its own branch
   in its own worktree (LANES step 6), never on a shared branch; Dev Caterplan keeps its own worktree. Stage exact
