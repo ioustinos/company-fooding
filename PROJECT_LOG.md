@@ -20,6 +20,45 @@ investigation, or unblocks something else.
 
 ---
 
+2026-12-15 · CF-122 · Connect an employee to a group · Done, ee5ccad on main (his «Yes, push»), deploy 6b2188c5aa5db3e7c5d4dd7e; migration 20261215155603 re-points employees.group_id and benefit_assignments.group_id to `groups`. QA PASS WITH NOTES. Group benefits for later joiners: CF-123, Backlog.
+2026-12-12 · Permission mode for Claude chats · bypassPermissions (his choice), recorded in docs/TEAM-CHATS.md (uncommitted).
+2026-12-12 · Team process wave 1 (WOR-50, 338caaa) · merged; HANDOFF trimmed to the 4 KB form (routes, open, waiting, limits). Older HANDOFF notes (4–5 Dec decisions, hook fixes, routes history) are in the entries below and in DECISIONS-ARCHIVE.md.
+
+## 2026-12-11 — CF-121 live: Caterplan interviewer on Claude Opus 5.5; work on hold
+
+- Released 23fe1ee to caterplan on Ioustinos's «Yes, push» (one-shot approval file, pushed by Dev Caterplan). Netlify deploy 6b1b353a132773502c9afb48 ready.
+- QA production PASS: real interview on caterplan.netlify.app, final brief turn 45.0 s (limit 60 s, margin about 15 s), brief complete, no cut-off, Export works. Thinking depth «low» (at «medium» the final turn took 70 s). CF-121 Done.
+- New Dev Engine chat f9c644c6 on Opus for CF-120 (old Sonnet chat archived). Fresh QA chat approved, not started.
+- His hold (quota): no new work until he says resume. Resume list: docs/handoffs/RESUME-2026-12-11.md.
+
+## 2026-12-05 — CF-118 live: cancelled orders never count in money totals
+
+- Released d4d7d94 to main at 00:58 on Ioustinos's «Yes release» (one-shot approval file, pushed by Dev Engine). Netlify deploy 6b1345984533d079adb5ec33 ready; live bundle checked.
+- Shared order rule in `netlify/functions/_shared/orders.ts`; every money sum leaves out cancelled orders and returns a cancelled count; 8 admin screens show it.
+- Money sums now page past the API's 1,000-row cap (16e0c3e) (one company's Employees total was cut short before; it now equals SQL).
+- A crash of Paradev at 00:06 cut the TM chat; QA's PASS on 16e0c3e was read back from the QA chat journal.
+- Next: CF-120 · Give the benefit back on the voucher after a cancel (Dev Engine, Opus, ships switched off).
+
+## 2026-12-04 — Team starts in Paradev; first release closes the Webhooks leak
+
+**Status:** In progress
+**Linked tickets:** CF-113, CF-114, CF-115, CF-116, CF-117, CF-118
+**Why:** The 24 Nov team was installed but never started. Ioustinos moved Orexis to Paradev.
+**What:**
+- Orexis · Task Manager, QA, Dev App, Dev Engine, Data started in Paradev (routes in HANDOFF.md).
+  The 28 Nov process commits (1203cfb, 40c01f5) are superseded and parked on a local backup branch;
+  the process PR comes from the Workflow Manager.
+- QA built the reuse map (08cd909): 101 jobs, 92 twins, 20 merge proposals, 11 deletions, 28 bugs/decisions.
+- Dev site turned on (CF-113): Netlify builds `dev` to dev--company-fooding.netlify.app, sharing the
+  production database for now (his decision); a separate dev DB later.
+- CF-114 · Webhooks page leaked every company's events: released to main at c0d9954, live 12:58 UTC.
+- His decisions: cancelled orders never count in money totals (CF-118); the forecast page chat goes
+  off for everyone (CF-115); QA Test Co + 3 QA users (CF-117).
+**Notes:** The push hook blocks any Bash text that names a push to main, including a message to a
+lane. Send release instructions from a file. The kickoff's quoted hook probe never matches.
+
+---
+
 ## 2026-11-24 — Team process installed (Task Manager, lanes, QA, guarded releases)
 
 **Status:** Done (repo files + local setup; no external system changed)

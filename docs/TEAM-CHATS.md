@@ -34,8 +34,8 @@ default or a recorded override. Check the chosen provider's access before giving
 
 ## Start and route chats
 
-**Permission mode: not chosen yet.** Ioustinos has not chosen it; the TM asks him once and records his answer
-here before the next Claude chat is created (MODE below = this line; `new-chat.sh` refuses a Claude chat
+**Permission mode: bypassPermissions** (Ioustinos, 12 Dec 2026, «Bypass permissions (Recommended)»; the hooks keep
+the hard limits). (MODE below = this line; `new-chat.sh` refuses a Claude chat
 without `--mode`, so none starts before then). Every Claude chat of the
 project runs in this mode: each `sessions create` for a Claude chat (lane start, independent session,
 `/fresh-chat`) passes `--mode MODE` with it. Codex chats take no `--mode` (their modes differ, and
